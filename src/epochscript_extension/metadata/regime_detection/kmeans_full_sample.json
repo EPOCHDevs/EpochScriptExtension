@@ -46,7 +46,7 @@
     },
     {
       "default": 100,
-      "desc": "Minimum usable rows for the single fit. A row is usable when every feature is finite; other rows are not fitted and get no output row. The fit needs at least max(min_training_samples, 2 × num_clusters) usable rows. With fewer, the operation produces no output and a run warning.",
+      "desc": "Minimum usable rows for the single fit. A row is usable when every feature is finite; other rows are not fitted and get nulls. The fit needs at least max(min_training_samples, 2 × num_clusters) usable rows. With fewer, the operation produces no output and a run warning.",
       "id": "min_training_samples",
       "max": 1000000,
       "min": 10,

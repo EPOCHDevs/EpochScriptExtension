@@ -38,7 +38,7 @@
   ],
   "outputs": [
     {
-      "desc": "Each feature is scaled as (x - fitted median) / fitted IQR over all usable rows. The IQR is the 75th minus the 25th percentile, each interpolated linearly between the sorted fitted values. If the IQR is zero, emit only x - fitted median. Rows with any non-finite feature are omitted from the fitted output.",
+      "desc": "Each feature is scaled as (x - fitted median) / fitted IQR over all usable rows. The IQR is the 75th minus the 25th percentile, each interpolated linearly between the sorted fitted values. If the IQR is zero, emit only x - fitted median. A row with any non-finite feature is not fitted and gets a null.",
       "id": "result",
       "name": "Scaled Features",
       "semantic": "Ratio",

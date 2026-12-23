@@ -38,7 +38,7 @@
   ],
   "outputs": [
     {
-      "desc": "Each feature is scaled as (x - fitted mean) / fitted population standard deviation, which divides by n and not by n - 1, using rows where every feature is finite. For a feature that never changes, emit only x - fitted mean. Rows with a non-finite feature are omitted from the fitted output.",
+      "desc": "Each feature is scaled as (x - fitted mean) / fitted population standard deviation, which divides by n and not by n - 1, using rows where every feature is finite. For a feature that never changes, emit only x - fitted mean. A row with a non-finite feature is not fitted and gets a null.",
       "id": "result",
       "name": "Scaled Features",
       "semantic": "Ratio",

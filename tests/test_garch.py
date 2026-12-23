@@ -114,13 +114,17 @@ def test_student_t_keeps_the_declared_degrees_of_freedom():
     assert np.asarray(result.params)[-1] == 8
 
 
+def test_returns_that_only_get_wilder_still_have_a_stationary_fit():
+    state = GarchFit().execute(inputs(returns(400) * np.exp(np.linspace(0, 6, 400))), FIT).state
+    assert 0.999 < sum(state["alpha"] + state["beta"]) < 1
+
+
 @pytest.mark.parametrize(
     ("rows", "options", "message"),
     [
         (returns(99), {}, "needs at least 100 returns, got 99"),
         (np.full(200, 0.01), {}, "the returns never change"),
         (np.append(returns(200), np.nan), {}, "every return must be a finite number"),
-        (returns(400) * np.exp(np.linspace(0, 6, 400)), {}, "found no stationary GARCH(2,1) model"),
         (returns(200), {"max_iterations": 1}, "found no stationary GARCH(2,1) model"),
         (returns(200), {"max_iterations": 1, "distribution": "studentt"}, "from 4 starting points"),
     ],

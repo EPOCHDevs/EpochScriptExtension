@@ -31,6 +31,15 @@ class _StudentsT(StudentsT):
         return np.array([DEGREES_OF_FREEDOM])
 
 
+class _StationaryGARCH(GARCH):
+    """arch searches up to a persistence of exactly one, where a model is no longer stationary."""
+
+    def constraints(self) -> tuple[np.ndarray, np.ndarray]:
+        matrix, bounds = super().constraints()
+        bounds[-1] += 1e-6  # the last row is: persistence at most one
+        return matrix, bounds
+
+
 class GarchFit(Model):
     id = "garch_fit"
 
@@ -124,7 +133,7 @@ def _fit(residuals: np.ndarray, options: Options):
     student = options["distribution"] == "studentt"
     model = ZeroMean(
         residuals,
-        volatility=GARCH(p=p, q=q),
+        volatility=_StationaryGARCH(p=p, q=q),
         distribution=_StudentsT() if student else Normal(),
         rescale=False,
     )

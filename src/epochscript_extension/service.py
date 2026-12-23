@@ -21,7 +21,7 @@ from .model import Fit, Inputs, Outputs, Rows
 from .options import normalise
 from .registry import Registry
 
-LIBRARIES = ("numpy", "pandas", "pyarrow", "scipy", "statsmodels")
+LIBRARIES = ("arch", "numpy", "pandas", "pyarrow", "scipy", "statsmodels")
 
 # The metadata's output types and the Arrow type each one travels as.
 ARROW_TYPES = {

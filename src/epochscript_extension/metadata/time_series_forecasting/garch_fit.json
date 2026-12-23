@@ -1,0 +1,122 @@
+{
+  "id": "garch_fit",
+  "package": "TimeSeriesForecasting",
+  "implPaths": [
+    "packages/time_series_forecasting/impl/garch_artifact_transforms.h",
+    "packages/time_series_forecasting/impl/garch_artifact_transforms.cpp",
+    "packages/time_series_forecasting/impl/garch_artifact_codec.h",
+    "packages/time_series_forecasting/impl/garch_artifact_codec.cpp",
+    "components/timeseries/garch/garch_core.h"
+  ],
+  "kind": "transform",
+  "internalUse": false,
+  "modelCapabilities": ["FitCapable"],
+  "modelArtifact": {
+    "produces": "GARCH",
+    "implementationId": "arch.garch",
+    "implementationSchema": 1,
+    "payloadFormat": "arch.garch.json.v1",
+    "outputSchemaVersion": 1,
+    "requiresReplayableSeed": true,
+    "compatibilityOptions": ["distribution", "p", "q"]
+  },
+  "name": "Fit GARCH Volatility Model",
+  "desc": "Fit one deterministic stationary GARCH(p,q) model over a returns series and retain its exact parameters, training mean, lag checkpoint, likelihood diagnostics, and optimizer evidence as an execution-owned fit under a local model_ref. Save the completed fit explicitly to add it to Space. This fit-once operation has no refit cadence.",
+  "category": "Volatility",
+  "isCrossSectional": false,
+  "plotKind": "Null",
+  "dataLengthPolicy": "All",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "inputs": [
+    {
+      "id": "SLOT",
+      "name": "Training Returns",
+      "type": "Decimal",
+      "desc": "Finite simple or log returns in causal timestamp order.",
+      "semantic": "Return"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "fit_digest",
+      "name": "Immutable Fit Digest",
+      "type": "String",
+      "indexPolicy": "Scalar",
+      "desc": "SHA-256 identity of the canonical manifest and fitted GARCH checkpoint.",
+      "semantic": "Category"
+    }
+  ],
+  "options": [
+    {
+      "id": "model_ref",
+      "name": "Model Reference",
+      "type": "String",
+      "isRequired": true,
+      "desc": "Execution-local name for this fit. Different executions may use the same name; a changed digest under the same execution/name is refused. Mutable latest selectors are rejected. This name does not save the fit."
+    },
+    {
+      "id": "p",
+      "name": "ARCH Order",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 5,
+      "desc": "Number of lagged squared-return shocks in the variance recurrence."
+    },
+    {
+      "id": "q",
+      "name": "GARCH Order",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 5,
+      "desc": "Number of lagged conditional variances in the recurrence."
+    },
+    {
+      "id": "distribution",
+      "name": "Fit Distribution",
+      "select": "DistributionType",
+      "default": "normal",
+      "desc": "Likelihood distribution used to fit parameters: normal or Student-t with fixed df = 8. This is fit evidence, not a Value-at-Risk quantile."
+    },
+    {
+      "id": "max_iterations",
+      "name": "Maximum Optimizer Evaluations",
+      "type": "Integer",
+      "default": 500,
+      "min": 100,
+      "max": 5000,
+      "desc": "Maximum SLSQP objective evaluations per deterministic restart."
+    },
+    {
+      "id": "tolerance",
+      "name": "Optimizer Tolerance",
+      "type": "Decimal",
+      "default": 1e-08,
+      "min": 1e-12,
+      "max": 0.0001,
+      "desc": "Relative objective and parameter convergence tolerance."
+    },
+    {
+      "id": "min_training_samples",
+      "name": "Minimum Training Samples",
+      "type": "Integer",
+      "default": 100,
+      "min": 50,
+      "max": 1000,
+      "desc": "Minimum finite return observations required before publishing a fit."
+    },
+    {
+      "id": "random_state",
+      "name": "Replayable Random Seed",
+      "type": "Integer",
+      "isRequired": true,
+      "min": 0,
+      "max": 2147483647,
+      "desc": "Explicit node-local base seed for deterministic optimizer restarts."
+    }
+  ]
+}

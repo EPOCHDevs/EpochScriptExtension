@@ -1,0 +1,137 @@
+{
+  "id": "garch_forecast",
+  "package": "TimeSeriesForecasting",
+  "implPaths": [
+    "packages/time_series_forecasting/impl/garch_artifact_transforms.h",
+    "packages/time_series_forecasting/impl/garch_artifact_transforms.cpp",
+    "packages/time_series_forecasting/impl/garch_artifact_codec.h"
+  ],
+  "kind": "transform",
+  "internalUse": false,
+  "modelCapabilities": [
+    "ObservedInference",
+    "ForecastCapable"
+  ],
+  "modelOutputUse": "ObservedCausal",
+  "modelArtifact": {
+    "consumes": "GARCH",
+    "implementationId": "arch.garch",
+    "implementationSchema": 1,
+    "payloadFormat": "arch.garch.json.v1",
+    "outputSchemaVersion": 1,
+    "requiresReplayableSeed": false,
+    "compatibilityOptions": [
+      "distribution",
+      "p",
+      "q"
+    ]
+  },
+  "forecastContract": {
+    "horizonOption": "horizon",
+    "horizonUnit": "InputObservations",
+    "originInput": "SLOT",
+    "origin": "ObservedInferenceOrigin",
+    "target": "OriginPlusHorizon",
+    "result": "VarianceScalar",
+    "output": "forecast_variance"
+  },
+  "name": "Forecast With Fitted GARCH Model",
+  "desc": "Load the exact GARCH artifact bound by model_ref and emit the exact h-observation conditional variance and volatility forecast from every observed return origin. Results remain indexed by the observed origin; no future timestamp or grid is fabricated.",
+  "category": "Volatility",
+  "isCrossSectional": false,
+  "plotKind": "Null",
+  "dataLengthPolicy": "All",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "inputs": [
+    {
+      "id": "SLOT",
+      "name": "Observed Returns",
+      "type": "Decimal",
+      "desc": "Finite returns. Starting from the selected fit's terminal checkpoint, each input row t is assimilated and yields one horizon forecast. Later input rows are not assimilated for that forecast.",
+      "semantic": "Return"
+    },
+    {
+      "id": "__model_artifact",
+      "name": "Compiler-owned Model Artifact Dependency",
+      "type": "String",
+      "optional": true,
+      "desc": "Internal same-DAG digest edge or compiler-resolved external digest. Authors bind only model_ref."
+    }
+  ],
+  "outputs": [
+    {
+      "id": "forecast_variance",
+      "name": "Forecast Variance",
+      "type": "Decimal",
+      "desc": "Exact E[sigma^2_(t+h) | observations through t] under the immutable p/q recurrence.",
+      "semantic": "Ratio"
+    },
+    {
+      "id": "forecast_volatility",
+      "name": "Forecast Volatility",
+      "type": "Decimal",
+      "desc": "Square root of forecast_variance at the same observed origin.",
+      "semantic": "Ratio"
+    }
+  ],
+  "options": [
+    {
+      "id": "model_ref",
+      "name": "Model Reference",
+      "type": "String",
+      "isRequired": true,
+      "desc": "Local fit name for a same-DAG producer or the exact fit_execution_id origin. For an explicitly saved Platform model, use its returned model_ref with model_manifest_sha256. Compilation pins the selected artifact; this operation never refits or saves a model."
+    },
+    {
+      "id": "fit_execution_id",
+      "name": "Fit Execution",
+      "type": "String",
+      "default": "",
+      "desc": "For an execution-owned fit, select its exact producing execution and use model_ref as its local fit name. Empty selects a same-DAG fit or an explicitly saved model. Never refits or falls back to another origin."
+    },
+    {
+      "id": "p",
+      "name": "ARCH Order",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 5,
+      "desc": "Must exactly match the selected artifact."
+    },
+    {
+      "id": "q",
+      "name": "GARCH Order",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 5,
+      "desc": "Must exactly match the selected artifact."
+    },
+    {
+      "id": "distribution",
+      "name": "Fit Distribution",
+      "select": "DistributionType",
+      "default": "normal",
+      "desc": "Must exactly match the fit distribution. It does not select a VaR quantile."
+    },
+    {
+      "id": "horizon",
+      "name": "Forecast Horizon",
+      "type": "Integer",
+      "isRequired": true,
+      "min": 1,
+      "max": 2147483647,
+      "desc": "Exact positive count of input observations from each observed origin to its variance target."
+    },
+    {
+      "id": "model_manifest_sha256",
+      "name": "Selected Saved Model Manifest",
+      "type": "String",
+      "default": "",
+      "desc": "Exact manifest_sha256 returned when selecting a Platform saved model. Use with its model_ref to pin immutable resource provenance. Cannot be combined with fit_execution_id; missing or changed state never falls back to a native name or refit."
+    }
+  ]
+}

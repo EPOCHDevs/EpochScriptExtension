@@ -1,0 +1,131 @@
+{
+  "id": "garch_forecast_from_fit",
+  "package": "TimeSeriesForecasting",
+  "implPaths": [
+    "packages/time_series_forecasting/impl/garch_artifact_transforms.h",
+    "packages/time_series_forecasting/impl/garch_artifact_transforms.cpp",
+    "packages/time_series_forecasting/impl/garch_artifact_codec.h"
+  ],
+  "kind": "transform",
+  "internalUse": false,
+  "modelCapabilities": [
+    "ForecastCapable"
+  ],
+  "modelOutputUse": "ObservedCausal",
+  "modelArtifact": {
+    "consumes": "GARCH",
+    "implementationId": "arch.garch",
+    "implementationSchema": 1,
+    "payloadFormat": "arch.garch.json.v1",
+    "outputSchemaVersion": 1,
+    "requiresReplayableSeed": false,
+    "compatibilityOptions": [
+      "distribution",
+      "p",
+      "q"
+    ]
+  },
+  "forecastContract": {
+    "horizonOption": "horizon",
+    "horizonUnit": "InputObservations",
+    "originInput": "__model_artifact",
+    "origin": "FitCheckpoint",
+    "target": "OriginPlusHorizon",
+    "result": "VarianceScalar",
+    "output": "forecast_variance"
+  },
+  "name": "Forecast From Fitted GARCH Checkpoint",
+  "desc": "Load the immutable GARCH artifact bound by model_ref and forecast directly from its terminal training checkpoint without assimilating new observations or replaying training rows. Each output is one Scalar. Horizon counts input observations after the verified fit_cutoff; no future date or cadence is fabricated.",
+  "category": "Volatility",
+  "isCrossSectional": false,
+  "plotKind": "Null",
+  "dataLengthPolicy": "All",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "inputs": [
+    {
+      "id": "__model_artifact",
+      "name": "Compiler-owned Model Artifact Dependency",
+      "type": "String",
+      "optional": true,
+      "desc": "Internal same-DAG digest edge or compiler-resolved external digest. Authors bind only model_ref."
+    }
+  ],
+  "outputs": [
+    {
+      "id": "forecast_variance",
+      "name": "Forecast Variance",
+      "type": "Decimal",
+      "desc": "Conditional variance forecast for the target exactly horizon input observations after the terminal fitted checkpoint, returned as one Scalar row.",
+      "semantic": "Ratio",
+      "indexPolicy": "Scalar"
+    },
+    {
+      "id": "forecast_volatility",
+      "name": "Forecast Volatility",
+      "type": "Decimal",
+      "desc": "Square root of forecast_variance for the same target, returned as one Scalar row.",
+      "semantic": "Ratio",
+      "indexPolicy": "Scalar"
+    }
+  ],
+  "options": [
+    {
+      "id": "model_ref",
+      "name": "Model Reference",
+      "type": "String",
+      "isRequired": true,
+      "desc": "Local fit name for a same-DAG producer or the exact fit_execution_id origin. For an explicitly saved Platform model, use its returned model_ref with model_manifest_sha256. Compilation pins the selected artifact; this operation never refits or saves a model. The authored p, q and distribution must exactly match that artifact."
+    },
+    {
+      "id": "fit_execution_id",
+      "name": "Fit Execution",
+      "type": "String",
+      "default": "",
+      "desc": "For an execution-owned fit, select its exact producing execution and use model_ref as its local fit name. Empty selects a same-DAG fit or an explicitly saved model. Never refits or falls back to another origin."
+    },
+    {
+      "id": "p",
+      "name": "ARCH Order",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 5,
+      "desc": "Number of lagged squared-residual (ARCH) terms in the fitted variance recurrence."
+    },
+    {
+      "id": "q",
+      "name": "GARCH Order",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 5,
+      "desc": "Number of lagged conditional variances in the fitted recurrence."
+    },
+    {
+      "id": "distribution",
+      "name": "Fit Distribution",
+      "select": "DistributionType",
+      "default": "normal",
+      "desc": "Fit likelihood distribution. It does not select a VaR quantile."
+    },
+    {
+      "id": "horizon",
+      "name": "Forecast Horizon",
+      "type": "Integer",
+      "isRequired": true,
+      "min": 1,
+      "max": 2147483647,
+      "desc": "Exact positive count of input observations after the terminal training checkpoint. If training ends at observation t-1, horizon=1 targets t and horizon=21 targets t+20; observations after the checkpoint are not assimilated."
+    },
+    {
+      "id": "model_manifest_sha256",
+      "name": "Selected Saved Model Manifest",
+      "type": "String",
+      "default": "",
+      "desc": "Exact manifest_sha256 returned when selecting a Platform saved model. Use with its model_ref to pin immutable resource provenance. Cannot be combined with fit_execution_id; missing or changed state never falls back to a native name or refit."
+    }
+  ]
+}

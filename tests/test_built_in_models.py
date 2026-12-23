@@ -21,6 +21,9 @@ CHOICES = {"model_ref": "saved", "random_state": 7, "horizon": 5, "min_training_
 def call(service, folder, transform, values, **paths):
     metadata = REGISTRY.get(transform).metadata
     options = {o["id"]: CHOICES.get(o["id"], o.get("default")) for o in metadata["options"]}
+    for option in metadata["options"]:
+        if option.get("type") == "Duration":
+            options[option["id"]] = {"rows": option["default"]}
     slots = {i["id"]: [i["id"]] for i in metadata["inputs"] if not i["id"].startswith("__")}
     with pa.OSFile(str(folder / "input.arrow"), "wb") as sink:
         table = pa.table({name: pa.array(values, pa.float64()) for name in slots})

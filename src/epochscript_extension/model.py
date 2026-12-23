@@ -33,6 +33,7 @@ class Inputs:
     table: pa.Table
     slots: Mapping[str, Sequence[str]]  # slot id -> its columns in `table`, in authored order
     saved: Mapping[str, Any] | None = None  # the fitted state, for a transform that uses a saved model
+    times: np.ndarray | None = None  # when each row is, for a transform with a duration option
 
     @property
     def num_rows(self) -> int:
@@ -43,14 +44,31 @@ class Inputs:
         columns = self.slots.get(slot, ())
         if len(columns) != 1:
             raise BadRequest(f"slot '{slot}' needs exactly one column, got {len(columns)}")
-        column = self.table.column(columns[0]).cast(pa.float64())
-        return column.to_numpy(zero_copy_only=False).astype(np.float64, copy=False)
+        return _numbers(self.table.column(columns[0]))
+
+    def features(self, slot: str) -> np.ndarray:
+        """The slot's columns side by side, one row for each input row. A tuple is several columns."""
+        columns = []
+        for name in self.slots.get(slot, ()):
+            column = self.table.column(name)
+            if pa.types.is_struct(column.type):
+                columns += [_numbers(field) for field in column.combine_chunks().flatten()]
+            else:
+                columns.append(_numbers(column))
+        if not columns:
+            raise BadRequest(f"slot '{slot}' needs at least one column")
+        return np.column_stack(columns)
+
+
+def _numbers(column: pa.Array | pa.ChunkedArray) -> np.ndarray:
+    return column.cast(pa.float64()).to_numpy(zero_copy_only=False).astype(np.float64, copy=False)
 
 
 @dataclasses.dataclass(frozen=True)
 class Outputs:
     rows: Rows
-    columns: Mapping[str, np.ndarray | pa.Array]  # output id -> values; NaN means missing
+    # Output id -> values. NaN means missing. A tuple output has a second axis for its places.
+    columns: Mapping[str, np.ndarray | pa.Array]
     warnings: Sequence[str] = ()  # shown to the author; the study goes on
 
 

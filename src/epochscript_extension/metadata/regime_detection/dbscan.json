@@ -1,0 +1,120 @@
+{
+  "category": "ML",
+  "dataLengthPolicy": "Rolling",
+  "desc": "Fit DBSCAN on each rolling/expanding training window. A prediction row is assigned to the nearest stored non-noise training point within epsilon; otherwise it is labelled noise. Stored exemplars include border points, not only core points. The training cluster count excludes noise.",
+  "id": "dbscan",
+  "inputs": [
+    {
+      "desc": "Numeric feature columns used for density-based clustering.",
+      "id": "SLOT",
+      "name": "Features",
+      "semantic": "SameAsInput",
+      "type": "NumericTuple"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": false,
+  "kind": "transform",
+  "modelCapabilities": [
+    "FitCapable",
+    "ObservedInference"
+  ],
+  "modelOutputUse": "ObservedCausal",
+  "name": "DBSCAN",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 252,
+      "desc": "Size of training window (for rolling) or minimum window (for expanding)",
+      "id": "window_size",
+      "min": 20,
+      "name": "Window Size",
+      "type": "Integer"
+    },
+    {
+      "default": 21,
+      "desc": "How often to refit the model. Integers are exact bar counts; elapsed durations such as 1W or 1M follow the actual timestamp index. Default 21 bars.",
+      "id": "refit_every",
+      "name": "Refit Cadence",
+      "type": "Duration"
+    },
+    {
+      "default": "Rolling",
+      "desc": "`rolling` uses a fixed-size training window that slides forward; `expanding` grows the training window from start.",
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "MLWindowType"
+    },
+    {
+      "default": 100,
+      "desc": "Minimum samples required before first prediction",
+      "id": "min_training_samples",
+      "max": 10000,
+      "min": 10,
+      "name": "Min Training Samples",
+      "type": "Integer"
+    },
+    {
+      "default": 1,
+      "desc": "How often to emit a prediction, anchored to the first output row. Integers are exact bar counts; elapsed durations such as 1W or 1M follow the actual timestamp index. Rows between emits are NULL on every output column; ffill densifies.",
+      "id": "predict_step",
+      "name": "Prediction Frequency",
+      "type": "Duration"
+    },
+    {
+      "default": 0.5,
+      "desc": "Euclidean radius used in training and nearest-exemplar prediction. Its meaning depends on feature units, scaling and dimensionality; 0.5 is a default, not a calibrated threshold.",
+      "id": "epsilon",
+      "max": 10,
+      "min": 0.001,
+      "name": "Epsilon (Neighborhood Radius)",
+      "type": "Decimal"
+    },
+    {
+      "default": 5,
+      "desc": "Minimum neighbourhood count used to identify density clusters during training.",
+      "id": "min_points",
+      "max": 100,
+      "min": 2,
+      "name": "Min Points",
+      "type": "Integer"
+    }
+  ],
+  "outputs": [
+    {
+      "desc": "Cluster assignment (-1 = noise/anomaly, 0+ = cluster index). Cluster ids are arbitrary/unordered and re-numbered each retrain — gate on `is_anomaly` or a feature observable, not on a specific id.",
+      "id": "cluster_label",
+      "name": "Cluster Label",
+      "optional": true,
+      "semantic": "Category",
+      "type": "Integer"
+    },
+    {
+      "desc": "True if point classified as noise (cluster_label == -1).",
+      "id": "is_anomaly",
+      "name": "Is Anomaly",
+      "optional": true,
+      "semantic": "Category",
+      "type": "Boolean"
+    },
+    {
+      "desc": "Number of distinct clusters found (excluding noise).",
+      "id": "cluster_count",
+      "name": "Cluster Count",
+      "optional": true,
+      "semantic": "Count",
+      "type": "Integer"
+    }
+  ],
+  "package": "RegimeDetection",
+  "periodOptionIds": [
+    "window_size"
+  ],
+  "plotKind": "Null",
+  "semanticContracts": [
+    "RollingML"
+  ]
+}

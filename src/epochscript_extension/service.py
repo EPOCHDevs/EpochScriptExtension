@@ -21,7 +21,7 @@ from .model import Fit, Inputs, Outputs, Rows
 from .options import normalise
 from .registry import Registry
 
-LIBRARIES = ("arch", "numpy", "pandas", "pyarrow", "scipy", "statsmodels")
+LIBRARIES = ("arch", "numpy", "pandas", "pyarrow", "scikit-learn", "scipy", "statsmodels")
 
 # The metadata's output types and the Arrow type each one travels as.
 ARROW_TYPES = {
@@ -123,12 +123,17 @@ class Service:
                 table = pa.ipc.open_file(source).read_all()
         except (OSError, pa.ArrowInvalid) as error:
             raise BadRequest(f"cannot read the input file: {error}") from error
-        slots = request["inputs"]
+        slots, times = request["inputs"], request.get("times")
         for slot, columns in slots.items():
             absent = [name for name in columns if name not in table.column_names]
             if absent:
                 raise BadRequest(f"slot '{slot}' names columns the file does not have: {absent}")
-        return Inputs(table, slots)
+        if times is None:
+            return Inputs(table, slots)
+        if times not in table.column_names or not pa.types.is_timestamp(table.schema.field(times).type):
+            raise BadRequest(f"'times' must name a column of timestamps in the input file, got {times!r}")
+        moments = table.column(times).cast(pa.timestamp("ns", tz="UTC")).to_numpy()
+        return Inputs(table, slots, times=moments.astype("datetime64[ns]", copy=False))
 
     def _inside(self, name: str) -> Path:
         path = Path(name)
@@ -173,15 +178,23 @@ def _declared_table(metadata: Mapping[str, Any], outputs: Outputs, input_rows: i
         expected = min(input_rows, *(len(values) for values in outputs.columns.values()))
     arrays = []
     for output, kind in declared.items():
-        if kind not in ARROW_TYPES:
+        if kind not in ARROW_TYPES and kind != "NumericTuple":
             raise ExecutionFailed(f"{name}: output '{output}' has an unsupported type: {kind}")
         values = outputs.columns[output]
         if len(values) != expected:
             raise ExecutionFailed(
                 f"{name}: output '{output}' has {len(values)} rows, expected {expected}"
             )
-        arrays.append(_array(values, ARROW_TYPES[kind]))
+        arrays.append(_tuple(values) if kind == "NumericTuple" else _array(values, ARROW_TYPES[kind]))
     return pa.table(arrays, names=list(declared))
+
+
+def _tuple(values: np.ndarray) -> pa.Array:
+    """One column that holds a row of `values` in each row. A row without any number is missing."""
+    places = [_array(place, pa.float64()) for place in values.T]
+    names = [f"${number}" for number in range(len(places))]
+    missing = pa.array(np.isnan(values).all(axis=1))
+    return pa.StructArray.from_arrays(places, names, mask=missing)
 
 
 def _array(values: np.ndarray | pa.Array, kind: pa.DataType) -> pa.Array:

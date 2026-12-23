@@ -6,8 +6,8 @@ from collections.abc import Iterator
 
 import numpy as np
 
-from .errors import OptionsRefused
-from .model import Options
+from .errors import BadRequest, ExecutionFailed, OptionsRefused
+from .model import Inputs, Options
 
 
 def windows(values: np.ndarray, options: Options) -> Iterator[tuple[int, np.ndarray]]:
@@ -32,14 +32,19 @@ def windows(values: np.ndarray, options: Options) -> Iterator[tuple[int, np.ndar
 
 def check_walk_forward(transform: str, options: Options) -> None:
     """The shared rules of the transforms that fit on one block of rows and forecast the next."""
-    if options["window_type"] not in ("Rolling", "Expanding"):
-        raise OptionsRefused(
-            f"{transform}: window_type must be Rolling or Expanding, got '{options['window_type']}'"
-        )
+    check_training_window(transform, options)
     if options["step_size"] < options["forecast_horizon"]:
         raise OptionsRefused(
             f"{transform}: step_size ({options['step_size']}) must be at least forecast_horizon "
             f"({options['forecast_horizon']})"
+        )
+
+
+def check_training_window(transform: str, options: Options) -> None:
+    """The shared rules of the transforms that fit again and again as a window moves."""
+    if options["window_type"] not in ("Rolling", "Expanding"):
+        raise OptionsRefused(
+            f"{transform}: window_type must be Rolling or Expanding, got '{options['window_type']}'"
         )
     if options["window_size"] < options["min_training_samples"]:
         raise OptionsRefused(
@@ -62,11 +67,47 @@ def walk_forward(rows: int, options: Options) -> list[tuple[slice, slice]]:
     The first `window_size` rows only train, so output row 0 is input row `window_size`. Each fit
     covers the next `step_size` rows. Reads `window_size`, `step_size` and `window_type`.
     """
-    width, step = options["window_size"], options["step_size"]
+    return _fits(np.arange(rows), options["step_size"], options)
+
+
+def refits(transform: str, inputs: Inputs, options: Options) -> list[tuple[slice, slice]]:
+    """Like walk_forward, with a fit every `refit_every`: a number of rows, or a length of time."""
+    every = options["refit_every"]
+    return _fits(_positions(transform, inputs, every), every, options)
+
+
+def shown(transform: str, inputs: Inputs, options: Options) -> np.ndarray:
+    """Which output rows `predict_step` keeps: the first one, then the first of each new period."""
+    every = options["predict_step"]
+    after = _positions(transform, inputs, every)[options["window_size"] :]
+    return np.isin(np.arange(len(after)), _starts(after, every))
+
+
+def _positions(transform: str, inputs: Inputs, every: int | np.timedelta64) -> np.ndarray:
+    """What `every` counts in: rows, or the time of each row."""
+    if isinstance(every, int):
+        return np.arange(inputs.num_rows)
+    if inputs.times is None:
+        raise BadRequest(f"{transform}: a length of time needs the time of each row")
+    if (np.diff(inputs.times) <= np.timedelta64(0)).any():
+        raise ExecutionFailed(f"{transform}: a length of time needs rows in time order, one for each time")
+    return inputs.times
+
+
+def _starts(after: np.ndarray, every: int | np.timedelta64) -> np.ndarray:
+    """The first row of each period. Periods are counted from the first row, so a gap moves nothing."""
+    if not len(after):
+        return np.empty(0, int)
+    return np.flatnonzero(np.diff((after - after[0]) // every, prepend=-1))
+
+
+def _fits(
+    positions: np.ndarray, every: int | np.timedelta64, options: Options
+) -> list[tuple[slice, slice]]:
+    width = options["window_size"]
+    starts = _starts(positions[width:], every).tolist()
+    stops = [*starts[1:], len(positions) - width]
     return [
-        (
-            slice(end - width if options["window_type"] == "Rolling" else 0, end),
-            slice(end - width, min(end + step, rows) - width),
-        )
-        for end in range(width, rows, step)
+        (slice(start if options["window_type"] == "Rolling" else 0, width + start), slice(start, stop))
+        for start, stop in zip(starts, stops)
     ]

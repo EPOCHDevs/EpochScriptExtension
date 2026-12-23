@@ -1,11 +1,6 @@
 {
   "id": "garch_forecast_from_fit",
   "package": "TimeSeriesForecasting",
-  "implPaths": [
-    "packages/time_series_forecasting/impl/garch_artifact_transforms.h",
-    "packages/time_series_forecasting/impl/garch_artifact_transforms.cpp",
-    "packages/time_series_forecasting/impl/garch_artifact_codec.h"
-  ],
   "kind": "transform",
   "internalUse": false,
   "modelCapabilities": [

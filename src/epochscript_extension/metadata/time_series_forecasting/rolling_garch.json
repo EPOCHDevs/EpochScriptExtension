@@ -169,9 +169,5 @@
       "max": 1000,
       "desc": "Minimum usable observations for estimation; window_size must be at least this value."
     }
-  ],
-  "implPaths": [
-    "components/timeseries/rolling/rolling_garch.h",
-    "components/timeseries/rolling/rolling_ts_base.h"
   ]
 }

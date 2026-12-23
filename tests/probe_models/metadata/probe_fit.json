@@ -1,0 +1,1 @@
+{"id": "probe_fit", "modelArtifact": {"produces": "PROBE", "implementationId": "probe.mean", "implementationSchema": 1, "payloadFormat": "probe.mean.json.v1"}, "outputs": [{"id": "fit_digest", "type": "String"}], "options": [{"id": "mode", "type": "String"}]}

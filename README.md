@@ -41,6 +41,9 @@ its caller closes the connection or dies, and when the server dies.
 2. Add a module under `src/epochscript_extension/models/` with one `Model` subclass whose `id` is the
    transform's id. `execute` calls the library and returns the declared outputs. `check` refuses
    options the metadata's own types and limits cannot rule out.
+3. A transform that saves a model returns a `Fit`, whose `state` is plain JSON values. One that uses a
+   saved model finds that state in `inputs.saved`. `modelArtifact` in the metadata says which it is, and
+   its `implementationId` and `payloadFormat` must name this package's implementation, not the engine's.
 
 Nothing needs registering. The server refuses to start when a model has no metadata or the reverse.
 

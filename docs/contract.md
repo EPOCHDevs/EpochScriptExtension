@@ -93,6 +93,51 @@ The server never returns an index and never invents one.
 
 A transform whose metadata declares any other output type cannot be served by version 1.
 
+## Saved models
+
+A transform whose metadata has `modelArtifact.produces` fits a model and saves it. One with
+`modelArtifact.consumes` uses a saved model, usually in a later study. Both use `execute`, with one
+more path in the request.
+
+| Metadata | The request also has | The server |
+|---|---|---|
+| `produces` | `model_output_path` | Writes the model file there. It writes no output table |
+| `consumes` | `model_input_path` | Reads the model file, then answers like any other transform |
+
+Sending either path to a transform that does not declare it is `bad_request`, and so is leaving it
+out. The rules for `input_path` apply to both.
+
+The answer to a fit has no `rows`:
+
+```json
+{
+  "model": {
+    "implementation_id": "statsmodels.arima",
+    "implementation_schema": 1,
+    "payload_format": "statsmodels.arima.json.v1",
+    "method": "innovations maximum likelihood",
+    "restarts": 0
+  },
+  "model_seconds": 0.21
+}
+```
+
+The first three come from the transform's metadata. The engine refuses a fit whose three values
+differ from the ones the study was compiled with. `method` and `restarts` are for the model's record.
+
+* **The file** is JSON: its format, the version of every library that made it, and the fitted
+  state. Reading one never runs code. Numbers keep every digit.
+* **The engine** stores the file unread, with the facts of the study that made it: the options, the
+  input columns, the training period and the owner. It gives a consumer the same bytes, after checking
+  that they have not changed. The declared output of a fit, `fit_digest`, is the engine's hash of all
+  that, so the server never returns it.
+* **Compiler-owned inputs**, such as `__model_artifact`, are not sent. A transform with no other
+  input gets an empty `inputs` and a file without columns.
+* **Another format** is `model_refused`. A model saved by another implementation has to be fitted
+  again.
+* **Change `payloadFormat`** in the metadata whenever a new version of the package could misread an
+  older file.
+
 ## Errors
 
 ```json
@@ -105,6 +150,7 @@ A transform whose metadata declares any other output type cannot be served by ve
 | 404 | `not_found` | No such call | A bug in the engine |
 | 404 | `unknown_transform` | This server does not serve that transform | A deployment mistake |
 | 422 | `options_refused` | The options cannot be used. The message is written for the author | The author |
+| 422 | `model_refused` | The saved model was made by another implementation | The author |
 | 500 | `execution_failed` | The model failed, or broke its declared outputs | The study fails with the message |
 
 A connection that closes without an answer means the worker was killed, for example for using too
@@ -128,6 +174,5 @@ calls answer it.
 
 ## Not covered by version 1
 
-* Saved models.
 * Cross-sectional transforms. Their table layout is not decided yet.
 * Progress messages during a long call.

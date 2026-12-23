@@ -27,5 +27,12 @@ class OptionsRefused(ModelError):
     status = 422
 
 
+class ModelRefused(ModelError):
+    """The saved model cannot be used by this transform. The message is shown to the author."""
+
+    code = "model_refused"
+    status = 422
+
+
 class ExecutionFailed(ModelError):
     """The model could not be computed, or it broke its own declared outputs."""

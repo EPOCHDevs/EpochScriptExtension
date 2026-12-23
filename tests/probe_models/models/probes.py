@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from epochscript_extension.model import Inputs, Model, Options, Outputs, Rows
+from epochscript_extension.model import Fit, Inputs, Model, Options, Outputs, Rows
 
 
 class Spin(Model):
@@ -53,3 +53,24 @@ class Fill(Model):
         blocks = []
         while True:
             blocks.append(np.ones(2_000_000))
+
+
+class FitMean(Model):
+    """Saves the mean of its input, or breaks one of the rules for a fit."""
+
+    id = "probe_fit"
+
+    def execute(self, inputs: Inputs, options: Options) -> Outputs | Fit:
+        if options["mode"] == "no fit":
+            return Outputs(Rows.SCALAR, {"fit_digest": np.array(["made up"])})
+        mean = float("nan") if options["mode"] == "not a number" else float(inputs.numbers("SLOT").mean())
+        return Fit({"mean": mean}, method="arithmetic mean", restarts=2)
+
+
+class UseMean(Model):
+    """Subtracts the saved mean."""
+
+    id = "probe_use"
+
+    def execute(self, inputs: Inputs, options: Options) -> Outputs:
+        return Outputs(Rows.INPUT, {"result": inputs.numbers("SLOT") - inputs.saved["mean"]})

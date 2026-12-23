@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import importlib.metadata
 import platform
 import time
@@ -13,9 +14,10 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.ipc
 
+from . import saved_model
 from ._version import CONTRACT_VERSION, VERSION
 from .errors import BadRequest, ExecutionFailed, ModelError
-from .model import Inputs, Outputs, Rows
+from .model import Fit, Inputs, Outputs, Rows
 from .options import normalise
 from .registry import Registry
 
@@ -64,7 +66,14 @@ class Service:
         entry = self._registry.get(request["transform"])
         options = normalise(entry.metadata, request["options"])
         entry.model.check(options)
+        artifact = entry.metadata.get("modelArtifact", {})
+        fits, uses = "produces" in artifact, "consumes" in artifact
+        _model_file(request, "model_output_path", fits)
+        _model_file(request, "model_input_path", uses)
         inputs = self._read(request)
+        if uses:
+            state = saved_model.read(self._inside(request["model_input_path"]), entry.metadata)
+            inputs = dataclasses.replace(inputs, saved=state)
 
         started = time.perf_counter()
         try:
@@ -75,7 +84,26 @@ class Service:
             raise ExecutionFailed(
                 f"{request['transform']}: {type(error).__name__}: {error}"
             ) from error
-        elapsed = time.perf_counter() - started
+        elapsed = round(time.perf_counter() - started, 6)
+
+        if isinstance(outputs, Fit) != fits:
+            raise ExecutionFailed(
+                f"{request['transform']}: a transform returns a fit exactly when its metadata says "
+                "that it saves a model"
+            )
+        if fits:
+            path = self._inside(request["model_output_path"])
+            saved_model.write(path, entry.metadata, outputs.state, versions())
+            return {
+                "model": {
+                    "implementation_id": artifact["implementationId"],
+                    "implementation_schema": artifact["implementationSchema"],
+                    "payload_format": artifact["payloadFormat"],
+                    "method": outputs.method,
+                    "restarts": outputs.restarts,
+                },
+                "model_seconds": elapsed,
+            }
 
         table = _declared_table(entry.metadata, outputs, inputs.num_rows)
         with pa.OSFile(str(self._inside(request["output_path"])), "wb") as sink:
@@ -84,7 +112,7 @@ class Service:
         return {
             "rows": outputs.rows.value,
             "num_rows": table.num_rows,
-            "model_seconds": round(elapsed, 6),
+            "model_seconds": elapsed,
         }
 
     def _read(self, request: Mapping[str, Any]) -> Inputs:
@@ -122,6 +150,13 @@ def _fields(request: Mapping[str, Any], required: Mapping[str, type]) -> None:
     for name, kind in required.items():
         if not isinstance(request.get(name), kind):
             raise BadRequest(f"the request needs '{name}' as a {kind.__name__}")
+
+
+def _model_file(request: Mapping[str, Any], name: str, needed: bool) -> None:
+    if isinstance(request.get(name), str) != needed:
+        raise BadRequest(
+            f"{request['transform']}: the request {'needs' if needed else 'must not have'} '{name}'"
+        )
 
 
 def _declared_table(metadata: Mapping[str, Any], outputs: Outputs, input_rows: int) -> pa.Table:

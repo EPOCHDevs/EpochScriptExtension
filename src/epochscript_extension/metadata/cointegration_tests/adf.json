@@ -1,0 +1,110 @@
+{
+  "id": "adf",
+  "package": "CointegrationTests",
+  "kind": "transform",
+  "internalUse": false,
+  "name": "Augmented Dickey–Fuller Test",
+  "desc": "Rolling Augmented Dickey-Fuller test for stationarity. Tests null hypothesis that series has a unit root (non-stationary). Returns test statistic, p-value, and critical values at 1%, 5%, 10% significance. Uses MacKinnon (1994, 2010) tables for p-value computation.",
+  "dataLengthPolicy": "All",
+  "periodOptionIds": [
+    "window"
+  ],
+  "category": "Statistical",
+  "isCrossSectional": false,
+  "nullPolicy": {
+    "input": "Allow",
+    "output": "Allow"
+  },
+  "inputs": [
+    {
+      "id": "SLOT",
+      "name": "Time Series",
+      "type": "Decimal"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "adf_stat",
+      "name": "ADF Statistic",
+      "type": "Decimal"
+    },
+    {
+      "id": "p_value",
+      "name": "P-Value",
+      "type": "Decimal"
+    },
+    {
+      "id": "critical_1pct",
+      "name": "1% Critical Value",
+      "type": "Decimal"
+    },
+    {
+      "id": "critical_5pct",
+      "name": "5% Critical Value",
+      "type": "Decimal"
+    },
+    {
+      "id": "critical_10pct",
+      "name": "10% Critical Value",
+      "type": "Decimal"
+    },
+    {
+      "id": "is_stationary",
+      "name": "Is Stationary (0 or 1)",
+      "type": "Integer"
+    }
+  ],
+  "options": [
+    {
+      "id": "window",
+      "name": "Window Size",
+      "type": "Integer",
+      "default": 100,
+      "min": 20,
+      "desc": "In Rolling mode, use a fixed window of `window` non-null observations. In Expanding mode, `window` is the valid-observation warm-up floor; the sample then grows with each new valid observation. In Full mode, it is the minimum valid-observation count for the single complete-sample result. Minimum 50 recommended for reliable results."
+    },
+    {
+      "id": "min_periods",
+      "name": "Minimum Valid Observations",
+      "type": "Integer",
+      "default": 0,
+      "min": 0,
+      "desc": "Rolling-only valid-observation floor. The default 0 requires `window` valid observations. A value from 1 to `window` permits results before the fixed-width sample fills, without changing its width. Expanding and Full reject nonzero values and use `window` as their observation floor."
+    },
+    {
+      "id": "adf_lag",
+      "name": "ADF Lags",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 20,
+      "desc": "Number of lags for ADF regression (default 1)."
+    },
+    {
+      "id": "significance",
+      "name": "Significance Level",
+      "type": "Decimal",
+      "default": 0.05,
+      "min": 0.01,
+      "max": 0.1,
+      "desc": "Significance level for the is_stationary flag (default 0.05). Only 0.01, 0.05 and 0.10 are honored — each indexes one column of the MacKinnon critical-value table; the compiler rejects any other value. Affects is_stationary only; adf_stat and p_value do not change with the selected flag threshold."
+    },
+    {
+      "id": "deterministic",
+      "name": "Deterministic Terms",
+      "select": "ADFDeterministic",
+      "default": "c",
+      "desc": "Deterministic terms: nc (no constant), c (constant only, default), ct (constant + trend)."
+    },
+    {
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "WindowType",
+      "default": "Rolling",
+      "desc": "Rolling evaluates a moving sample; Expanding evaluates the growing sample. Full evaluates the complete input once and returns one Scalar per output, without a temporal coordinate. In Full mode, each Scalar is null when there are fewer than `window` valid observations."
+    }
+  ],
+  "implPaths": [
+    "components/hosseinmoein/statistics/adf.h"
+  ]
+}

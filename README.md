@@ -1,0 +1,61 @@
+# EpochScriptExtension
+
+The statistical models behind EpochScript transforms, computed by established Python libraries.
+
+Epoch's engine knows nothing about the models. It reads their metadata, asks whether options are
+acceptable, and asks for a result. [docs/contract.md](docs/contract.md) describes those three calls.
+
+| Transform | Library |
+|---|---|
+| `adf` | statsmodels `adfuller` |
+
+## Install and run
+
+Linux only, with Python 3.11 or later.
+
+```bash
+python -m pip install .
+```
+
+```bash
+mkdir -p /var/tmp/epochscript-extension
+epochscript-extension serve --socket /tmp/models.sock --exchange-dir /var/tmp/epochscript-extension
+```
+
+Tables pass through files in the exchange directory, so it belongs on local scratch disk.
+
+* `--threads` sets the compute threads for each worker (default 1).
+* `--models PACKAGE` serves another package's models next to the built-in ones. A company can add its
+  own this way without changing this repository.
+* `--study-groups DIR` counts each worker's memory and processor time against the study that called
+  it. `DIR` holds one control group for each study. A worker joins its caller's group before it
+  computes, and a caller outside every group cannot execute.
+
+One process loads the libraries once, then forks a worker for each connection. A worker ends when
+its caller closes the connection or dies, and when the server dies.
+
+## Add a model
+
+1. Put the transform's metadata file under `src/epochscript_extension/metadata/`. For a transform that
+   moves from the engine, copy the engine's file unchanged.
+2. Add a module under `src/epochscript_extension/models/` with one `Model` subclass whose `id` is the
+   transform's id. `execute` calls the library and returns the declared outputs. `check` refuses
+   options the metadata's own types and limits cannot rule out.
+
+Nothing needs registering. The server refuses to start when a model has no metadata or the reverse.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) says what a pull request needs.
+
+## Tests
+
+```bash
+python -m pip install --editable '.[test]'
+python -m pytest
+```
+
+The tests cover this package's own code: options, windows, missing rows, output names and types, and
+how workers end. They do not recheck a library's numbers. That is the library maintainers' job.
+
+## Licence
+
+[Apache License 2.0](LICENSE)

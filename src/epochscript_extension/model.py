@@ -1,0 +1,61 @@
+"""What a model implements: `check` its options and `execute` on one table.
+
+A model never sees graph names, asset names or whether it is cross-sectional. It gets the
+input columns by slot id and returns the output columns by output id, as its metadata names them.
+"""
+
+from __future__ import annotations
+
+import abc
+import dataclasses
+import enum
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+import numpy as np
+import pyarrow as pa
+
+from .errors import BadRequest
+
+Options = Mapping[str, Any]
+
+
+class Rows(str, enum.Enum):
+    """Whose rows the outputs have. The engine attaches the index; a model never returns one."""
+
+    INPUT = "input"  # one output row for each input row, in the same order
+    SCALAR = "scalar"  # exactly one row, with no position in time
+
+
+@dataclasses.dataclass(frozen=True)
+class Inputs:
+    table: pa.Table
+    slots: Mapping[str, Sequence[str]]  # slot id -> its columns in `table`, in authored order
+
+    @property
+    def num_rows(self) -> int:
+        return self.table.num_rows
+
+    def numbers(self, slot: str) -> np.ndarray:
+        """The slot's only column as float64. A missing value is NaN."""
+        columns = self.slots.get(slot, ())
+        if len(columns) != 1:
+            raise BadRequest(f"slot '{slot}' needs exactly one column, got {len(columns)}")
+        column = self.table.column(columns[0]).cast(pa.float64())
+        return column.to_numpy(zero_copy_only=False).astype(np.float64, copy=False)
+
+
+@dataclasses.dataclass(frozen=True)
+class Outputs:
+    rows: Rows
+    columns: Mapping[str, np.ndarray | pa.Array]  # output id -> values; NaN means missing
+
+
+class Model(abc.ABC):
+    id: str
+
+    def check(self, options: Options) -> None:
+        """Raise OptionsRefused for options the metadata alone cannot rule out."""
+
+    @abc.abstractmethod
+    def execute(self, inputs: Inputs, options: Options) -> Outputs: ...

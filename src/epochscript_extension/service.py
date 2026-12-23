@@ -1,0 +1,157 @@
+"""The three calls of the contract, without any transport."""
+
+from __future__ import annotations
+
+import importlib.metadata
+import platform
+import time
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pyarrow as pa
+import pyarrow.ipc
+
+from ._version import CONTRACT_VERSION, VERSION
+from .errors import BadRequest, ExecutionFailed, ModelError
+from .model import Inputs, Outputs, Rows
+from .options import normalise
+from .registry import Registry
+
+LIBRARIES = ("numpy", "pandas", "pyarrow", "scipy", "statsmodels")
+
+# The metadata's output types and the Arrow type each one travels as.
+ARROW_TYPES = {
+    "Decimal": pa.float64(),
+    "Number": pa.float64(),
+    "Integer": pa.int64(),
+    "Boolean": pa.bool_(),
+    "String": pa.string(),
+    "Timestamp": pa.timestamp("ns", tz="UTC"),
+}
+
+
+class Service:
+    def __init__(self, registry: Registry, exchange_dir: Path) -> None:
+        self._registry = registry
+        self._exchange_dir = exchange_dir.resolve(strict=True)
+
+    def metadata(self) -> dict[str, Any]:
+        return {
+            "contract": CONTRACT_VERSION,
+            "versions": versions(),
+            "transforms": self._registry.metadata(),
+        }
+
+    def check(self, request: Mapping[str, Any]) -> dict[str, Any]:
+        _fields(request, required={"transform": str, "options": dict})
+        entry = self._registry.get(request["transform"])
+        entry.model.check(normalise(entry.metadata, request["options"]))
+        return {"accepted": True}
+
+    def execute(self, request: Mapping[str, Any]) -> dict[str, Any]:
+        _fields(
+            request,
+            required={
+                "transform": str,
+                "options": dict,
+                "inputs": dict,
+                "input_path": str,
+                "output_path": str,
+            },
+        )
+        entry = self._registry.get(request["transform"])
+        options = normalise(entry.metadata, request["options"])
+        entry.model.check(options)
+        inputs = self._read(request)
+
+        started = time.perf_counter()
+        try:
+            outputs = entry.model.execute(inputs, options)
+        except ModelError:
+            raise
+        except Exception as error:
+            raise ExecutionFailed(
+                f"{request['transform']}: {type(error).__name__}: {error}"
+            ) from error
+        elapsed = time.perf_counter() - started
+
+        table = _declared_table(entry.metadata, outputs, inputs.num_rows)
+        with pa.OSFile(str(self._inside(request["output_path"])), "wb") as sink:
+            with pa.ipc.new_file(sink, table.schema) as writer:
+                writer.write_table(table)
+        return {
+            "rows": outputs.rows.value,
+            "num_rows": table.num_rows,
+            "model_seconds": round(elapsed, 6),
+        }
+
+    def _read(self, request: Mapping[str, Any]) -> Inputs:
+        path = self._inside(request["input_path"])
+        try:
+            with pa.memory_map(str(path)) as source:
+                table = pa.ipc.open_file(source).read_all()
+        except (OSError, pa.ArrowInvalid) as error:
+            raise BadRequest(f"cannot read the input file: {error}") from error
+        slots = request["inputs"]
+        for slot, columns in slots.items():
+            absent = [name for name in columns if name not in table.column_names]
+            if absent:
+                raise BadRequest(f"slot '{slot}' names columns the file does not have: {absent}")
+        return Inputs(table, slots)
+
+    def _inside(self, name: str) -> Path:
+        path = Path(name)
+        resolved = path.parent.resolve() / path.name
+        if not path.is_absolute() or not resolved.is_relative_to(self._exchange_dir):
+            raise BadRequest("exchange files must be absolute paths inside the exchange directory")
+        return resolved
+
+
+def versions() -> dict[str, str]:
+    found = {"epochscript-extension": VERSION, "python": platform.python_version()}
+    for name in LIBRARIES:
+        found[name] = importlib.metadata.version(name)
+    return found
+
+
+def _fields(request: Mapping[str, Any], required: Mapping[str, type]) -> None:
+    if not isinstance(request, Mapping):
+        raise BadRequest("the request body must be a JSON object")
+    for name, kind in required.items():
+        if not isinstance(request.get(name), kind):
+            raise BadRequest(f"the request needs '{name}' as a {kind.__name__}")
+
+
+def _declared_table(metadata: Mapping[str, Any], outputs: Outputs, input_rows: int) -> pa.Table:
+    """The outputs in declared order and type. Anything else is this package's own bug."""
+    name = metadata["id"]
+    declared = {output["id"]: output["type"] for output in metadata["outputs"]}
+    if declared.keys() != outputs.columns.keys():
+        raise ExecutionFailed(
+            f"{name}: returned {sorted(outputs.columns)}, but its metadata declares {sorted(declared)}"
+        )
+    expected = input_rows if outputs.rows is Rows.INPUT else 1
+    arrays = []
+    for output, kind in declared.items():
+        if kind not in ARROW_TYPES:
+            raise ExecutionFailed(f"{name}: output '{output}' has an unsupported type: {kind}")
+        values = outputs.columns[output]
+        if len(values) != expected:
+            raise ExecutionFailed(
+                f"{name}: output '{output}' has {len(values)} rows, expected {expected}"
+            )
+        arrays.append(_array(values, ARROW_TYPES[kind]))
+    return pa.table(arrays, names=list(declared))
+
+
+def _array(values: np.ndarray | pa.Array, kind: pa.DataType) -> pa.Array:
+    if isinstance(values, pa.Array):
+        return values.cast(kind)
+    if values.dtype.kind == "f":
+        missing = np.isnan(values)
+        # Zero stands in for a missing number only until the mask hides it.
+        filled = np.where(missing, 0.0, values)
+        return pa.array(filled, mask=missing).cast(kind)
+    return pa.array(values).cast(kind)

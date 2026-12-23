@@ -1,0 +1,154 @@
+{
+  "category": "Statistical",
+  "dataLengthPolicy": "All",
+  "desc": "Johansen cointegration test for 2–10 series using a VECM specification. Returns estimated rank, trace/max-eigenvalue statistics and their selected critical values, plus the first normalized cointegrating vector and its spread. Rank is a sample/test result, not a guarantee of a stable economic relationship.",
+  "id": "johansen",
+  "inputs": [
+    {
+      "id": "SLOT",
+      "name": "Asset Price Series",
+      "type": "NumericTuple"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": false,
+  "kind": "transform",
+  "name": "Johansen Cointegration",
+  "nullPolicy": {
+    "input": "Allow",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 2,
+      "desc": "Number of input series, 2–10; must equal the input tuple arity.",
+      "id": "num_vars",
+      "max": 10,
+      "min": 2,
+      "name": "Number of Variables",
+      "type": "Integer"
+    },
+    {
+      "desc": "In Rolling mode, the fixed source-row window width; the test uses complete tuple rows remaining after null removal, subject to min_periods. In Expanding mode, the observation floor before the sample grows from the input start. In Full mode, the observation floor for one test over the complete input.",
+      "id": "window",
+      "isRequired": true,
+      "min": 10,
+      "name": "Window Size",
+      "type": "Integer"
+    },
+    {
+      "default": 0,
+      "desc": "Rolling-only complete-row floor after rows with any null basket member are removed. The compiler-sealed default 0 means strict: require `window` complete rows. Authors may explicitly set 1 <= min_periods <= window to fit a partially populated fixed-width window; this never changes the window width. Expanding and Full reject an authored nonzero value and continue to use `window` as their explicit floor. The test also needs at least lag_p + (lag_p + 1) * num_vars + 1 complete rows; a window below either floor emits nulls.",
+      "id": "min_periods",
+      "min": 0,
+      "name": "Minimum Complete Observations",
+      "type": "Integer"
+    },
+    {
+      "default": 1,
+      "desc": "Lag order for VAR model. Default: 1.",
+      "id": "lag_p",
+      "max": 20,
+      "min": 1,
+      "name": "VAR Lag Order",
+      "type": "Integer"
+    },
+    {
+      "default": 0,
+      "desc": "Deterministic terms of the test, with the matching critical-value table: -1 none, 0 a constant (default), 1 a constant and a linear trend.",
+      "id": "det_order",
+      "max": 1,
+      "min": -1,
+      "name": "Deterministic Order",
+      "type": "Integer"
+    },
+    {
+      "default": 0.05,
+      "desc": "Significance level for cointegration-rank determination (default 0.05). Only 0.01, 0.05 and 0.10 are honored — each indexes one column of the Johansen trace critical-value table; the compiler rejects any other value.",
+      "id": "significance",
+      "max": 0.1,
+      "min": 0.01,
+      "name": "Significance Level",
+      "type": "Decimal"
+    },
+    {
+      "default": "Rolling",
+      "desc": "`rolling` runs the Johansen test over a fixed-width moving window; `expanding` runs over a growing sample anchored at the series start; `full` runs the Johansen test ONCE over the entire input and emits rank / trace_stats / max_stats / eigvals / betas / spread as one genuine Scalar row per output, with no temporal coordinate. When the input is shorter than `window`, every output is one typed-null Scalar. `window` controls the window size in rolling mode, the min-observations threshold in expanding mode, and the min-observations floor in full mode. Only Rolling accepts an explicit nonzero `min_periods`.",
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "WindowType"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "rank",
+      "name": "Cointegration Rank",
+      "type": "Integer"
+    },
+    {
+      "id": "trace_stats",
+      "name": "Trace Statistics",
+      "type": "NumericTuple"
+    },
+    {
+      "id": "max_stats",
+      "name": "Max Eigenvalue Statistics",
+      "type": "NumericTuple"
+    },
+    {
+      "id": "eigvals",
+      "name": "Eigenvalues",
+      "type": "NumericTuple"
+    },
+    {
+      "id": "betas",
+      "name": "Cointegrating Vector",
+      "type": "NumericTuple"
+    },
+    {
+      "id": "spread",
+      "name": "Spread",
+      "type": "Decimal"
+    },
+    {
+      "id": "trace_crit",
+      "name": "Trace Critical Values",
+      "type": "NumericTuple"
+    },
+    {
+      "id": "max_crit",
+      "name": "Max Eigenvalue Critical Values",
+      "type": "NumericTuple"
+    }
+  ],
+  "package": "CointegrationTests",
+  "periodOptionIds": [
+    "window"
+  ],
+  "tuple_output_specs": [
+    {
+      "id": "trace_stats",
+      "size": "num_vars"
+    },
+    {
+      "id": "max_stats",
+      "size": "num_vars"
+    },
+    {
+      "id": "eigvals",
+      "size": "num_vars"
+    },
+    {
+      "id": "betas",
+      "size": "num_vars"
+    },
+    {
+      "id": "trace_crit",
+      "size": "num_vars"
+    },
+    {
+      "id": "max_crit",
+      "size": "num_vars"
+    }
+  ]
+}

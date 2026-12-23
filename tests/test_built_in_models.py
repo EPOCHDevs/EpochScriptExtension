@@ -15,7 +15,8 @@ RETURNS = np.diff(np.log(VALUES))
 REGISTRY = Registry()
 
 # What an author has to choose. Every other option is at its default.
-CHOICES = {"model_ref": "saved", "random_state": 7, "horizon": 5, "min_training_samples": 100, "n_components": 1}
+CHOICES = {"model_ref": "saved", "random_state": 7, "horizon": 5, "min_training_samples": 100, "n_components": 1,
+           "window": 100}  # fmt: skip
 
 
 def call(service, folder, transform, values, **extra):
@@ -24,9 +25,17 @@ def call(service, folder, transform, values, **extra):
     for option in metadata["options"]:
         if option.get("type") == "Duration":
             options[option["id"]] = {"rows": option["default"]}
-    slots = {i["id"]: [i["id"]] for i in metadata["inputs"] if not i["id"].startswith("__")}
+    width = options.get("num_vars", 1)
+    slots = {
+        i["id"]: [f"{i['id']}_{place}" for place in range(width)]
+        for i in metadata["inputs"]
+        if not i["id"].startswith("__")
+    }
+    names = sum(slots.values(), [])
     with pa.OSFile(str(folder / "input.arrow"), "wb") as sink:
-        table = pa.table({name: pa.array(values, pa.float64()) for name in slots})
+        # A second column runs backwards, so that it does not follow from the first.
+        columns = [values[:: 1 - 2 * (place % 2)] for place in range(len(names))]
+        table = pa.table({name: pa.array(column, pa.float64()) for name, column in zip(names, columns)})
         with pa.ipc.new_file(sink, table.schema) as writer:
             writer.write_table(table)
     request = execute_request(transform, folder, options) | {"inputs": slots}

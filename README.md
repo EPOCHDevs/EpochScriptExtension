@@ -8,6 +8,8 @@ acceptable, and asks for a result. [docs/contract.md](docs/contract.md) describe
 | Transform | Library |
 |---|---|
 | `adf` | statsmodels `adfuller` |
+| `engle_granger` | statsmodels `coint` |
+| `johansen` | statsmodels `coint_johansen` |
 | `garch_fit`, `rolling_garch` | arch `GARCH` |
 | `garch_infer`, `garch_forecast`, `garch_forecast_from_fit` | A saved `garch_fit`, continued with SciPy `lfilter` |
 | `arima_fit`, `rolling_arima` | statsmodels `SARIMAX` |

@@ -30,6 +30,42 @@ def windows(values: np.ndarray, options: Options) -> Iterator[tuple[int, np.ndar
         yield int(present[last]), series[first : last + 1]
 
 
+def complete_windows(rows: np.ndarray, options: Options) -> Iterator[tuple[int, np.ndarray]]:
+    """Yield (output row, sample) for each window with enough rows that have every value.
+
+    Reads the same options as `windows`. This window counts all rows, so a missing value makes the
+    sample smaller, and the row it is on still gets a sample.
+    """
+    complete = np.isfinite(rows).all(axis=1)
+    width = options["window"]
+    floor = options["min_periods"] or width
+
+    if options["window_type"] == "Full":
+        if complete.sum() >= floor:
+            yield 0, rows[complete]
+        return
+    before = np.concatenate([[0], np.cumsum(complete)])  # complete rows before each row
+    for last in range(len(rows)):
+        first = max(0, last + 1 - width) if options["window_type"] == "Rolling" else 0
+        if before[last + 1] - before[first] >= floor:
+            yield last, rows[first : last + 1][complete[first : last + 1]]
+
+
+def check_test_window(transform: str, options: Options) -> None:
+    """The shared rules of the transforms that test each window."""
+    if options["window_type"] not in ("Rolling", "Expanding", "Full"):
+        raise OptionsRefused(
+            f"{transform}: window_type must be Rolling, Expanding or Full, got '{options['window_type']}'"
+        )
+    floor = options["min_periods"]
+    if floor and options["window_type"] != "Rolling":
+        raise OptionsRefused(f"{transform}: min_periods is supported only with window_type=Rolling")
+    if floor > options["window"]:
+        raise OptionsRefused(
+            f"{transform}: min_periods ({floor}) must not be larger than window ({options['window']})"
+        )
+
+
 def check_walk_forward(transform: str, options: Options) -> None:
     """The shared rules of the transforms that fit on one block of rows and forecast the next."""
     check_training_window(transform, options)

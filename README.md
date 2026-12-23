@@ -16,6 +16,10 @@ acceptable, and asks for a result. [docs/contract.md](docs/contract.md) describe
 | `kmeans`, `kmeans_full_sample` | scikit-learn `KMeans` |
 | `hmm`, `hmm_smooth`, `hmm_full_sample`, `hmm_fit`, `hmm_infer`, `hmm_forecast`, `hmm_predictive_score` | hmmlearn `GaussianHMM` |
 | `dbscan`, `dbscan_full_sample` | scikit-learn `DBSCAN` |
+| `pca`, `pca_full_sample` | scikit-learn `PCA` |
+| `ml_zscore`, `ml_zscore_full_sample` | scikit-learn `StandardScaler` |
+| `ml_minmax`, `ml_minmax_full_sample` | scikit-learn `MinMaxScaler` |
+| `ml_robust`, `ml_robust_full_sample` | scikit-learn `RobustScaler` |
 
 ## Install and run
 

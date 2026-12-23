@@ -1,0 +1,56 @@
+{
+  "category": "ML",
+  "dataLengthPolicy": "All",
+  "desc": "Scale every supplied row with the median and interquartile range of the whole sample. Less sensitive to outliers than z-score or min-max scaling. Uses hindsight: every output row depends on the whole sample, including later rows. Use it to describe a period. For trading, or for what was known at the time, use the causal operation. The compiler warns when this output drives a strategy executor, and the study still runs. Nothing is saved.",
+  "id": "ml_robust_full_sample",
+  "inputs": [
+    {
+      "desc": "Numeric feature columns to robust-scale.",
+      "id": "SLOT",
+      "name": "Features",
+      "semantic": "SameAsInput",
+      "type": "NumericTuple"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": false,
+  "kind": "transform",
+  "modelCapabilities": [
+    "FitCapable",
+    "RetrospectiveSmoothing"
+  ],
+  "modelOutputUse": "RetrospectiveOnly",
+  "name": "Whole-Sample ML Robust Scaling",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 100,
+      "desc": "Fewest usable rows the single fit needs. A row is usable when every feature is finite. With fewer, the operation produces no output and a run warning.",
+      "id": "min_training_samples",
+      "max": 1000000,
+      "min": 10,
+      "name": "Minimum Rows",
+      "type": "Integer"
+    }
+  ],
+  "outputs": [
+    {
+      "desc": "Each feature is scaled as (x - fitted median) / fitted IQR over all usable rows. The IQR is the 75th minus the 25th percentile, each interpolated linearly between the sorted fitted values. If the IQR is zero, emit only x - fitted median. Rows with any non-finite feature are omitted from the fitted output.",
+      "id": "result",
+      "name": "Scaled Features",
+      "semantic": "Ratio",
+      "type": "NumericTuple"
+    }
+  ],
+  "package": "FeatureScaling",
+  "plotKind": "Null",
+  "tuple_output_specs": [
+    {
+      "id": "result",
+      "input": "SLOT"
+    }
+  ]
+}

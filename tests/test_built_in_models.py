@@ -15,7 +15,7 @@ RETURNS = np.diff(np.log(VALUES))
 REGISTRY = Registry()
 
 # What an author has to choose. Every other option is at its default.
-CHOICES = {"model_ref": "saved", "random_state": 7, "horizon": 5, "min_training_samples": 100}
+CHOICES = {"model_ref": "saved", "random_state": 7, "horizon": 5, "min_training_samples": 100, "n_components": 1}
 
 
 def call(service, folder, transform, values, **extra):

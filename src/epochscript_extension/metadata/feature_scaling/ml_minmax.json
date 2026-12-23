@@ -1,0 +1,91 @@
+{
+  "category": "ML",
+  "dataLengthPolicy": "Rolling",
+  "desc": "Min-max normalization fitted on a rolling/expanding training window: (value - training minimum) / training range. Training extrema map to 0 and 1; later observations outside that range are not clipped. Leave predict_step at 1 unless sparse scaled output is intentional.",
+  "id": "ml_minmax",
+  "inputs": [
+    {
+      "desc": "Numeric feature columns to min-max scale.",
+      "id": "SLOT",
+      "name": "Features",
+      "semantic": "SameAsInput",
+      "type": "NumericTuple"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": false,
+  "kind": "transform",
+  "modelCapabilities": [
+    "FitCapable",
+    "ObservedInference"
+  ],
+  "modelOutputUse": "ObservedCausal",
+  "name": "ML Min-Max",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 252,
+      "desc": "Size of training window (for rolling) or minimum window (for expanding)",
+      "id": "window_size",
+      "min": 20,
+      "name": "Window Size",
+      "type": "Integer"
+    },
+    {
+      "default": 21,
+      "desc": "How often to refit the model. Integers are exact bar counts; elapsed durations such as 1W or 1M follow the actual timestamp index. Default 21 bars.",
+      "id": "refit_every",
+      "name": "Refit Cadence",
+      "type": "Duration"
+    },
+    {
+      "default": "Rolling",
+      "desc": "`rolling` uses a fixed-size training window that slides forward; `expanding` grows the training window from start.",
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "MLWindowType"
+    },
+    {
+      "default": 100,
+      "desc": "Minimum samples required before first prediction",
+      "id": "min_training_samples",
+      "max": 10000,
+      "min": 10,
+      "name": "Min Training Samples",
+      "type": "Integer"
+    },
+    {
+      "default": 1,
+      "desc": "How often to emit a prediction, anchored to the first output row. Integers are exact bar counts; elapsed durations such as 1W or 1M follow the actual timestamp index. Rows between emits are NULL on every output column; ffill densifies.",
+      "id": "predict_step",
+      "name": "Prediction Frequency",
+      "type": "Duration"
+    }
+  ],
+  "outputs": [
+    {
+      "desc": "Per-feature (value-training_min)/(training_max-training_min), or value-training_min for a feature that never changed in training. Later values can be below 0 or above 1 and are not clipped.",
+      "id": "result",
+      "name": "Scaled Features",
+      "semantic": "Ratio",
+      "type": "NumericTuple"
+    }
+  ],
+  "package": "FeatureScaling",
+  "periodOptionIds": [
+    "window_size"
+  ],
+  "plotKind": "Null",
+  "semanticContracts": [
+    "RollingML"
+  ],
+  "tuple_output_specs": [
+    {
+      "id": "result",
+      "input": "SLOT"
+    }
+  ]
+}

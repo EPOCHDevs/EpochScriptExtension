@@ -10,6 +10,9 @@ acceptable, and asks for a result. [docs/contract.md](docs/contract.md) describe
 | `adf` | statsmodels `adfuller` |
 | `garch_fit`, `rolling_garch` | arch `GARCH` |
 | `garch_infer`, `garch_forecast`, `garch_forecast_from_fit` | A saved `garch_fit`, continued with SciPy `lfilter` |
+| `arima_fit`, `rolling_arima` | statsmodels `SARIMAX` |
+| `arima_infer`, `arima_forecast`, `arima_forecast_from_fit` | A saved `arima_fit`, continued with statsmodels' own Kalman filter |
+| `kalman_filter` | statsmodels `UnobservedComponents` |
 
 ## Install and run
 

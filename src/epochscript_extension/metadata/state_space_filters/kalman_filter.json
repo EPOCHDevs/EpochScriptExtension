@@ -1,0 +1,133 @@
+{
+  "id": "kalman_filter",
+  "package": "StateSpaceFilters",
+  "kind": "transform",
+  "internalUse": false,
+  "name": "Kalman Filter",
+  "desc": "State-space filter for extracting hidden states from noisy observations. Useful for trend extraction, noise reduction, and dynamic parameter estimation.",
+  "category": "Statistical",
+  "plotKind": "generic",
+  "dataLengthPolicy": "Cumulative",
+  "isCrossSectional": false,
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "inputs": [
+    {
+      "id": "SLOT",
+      "name": "Observations",
+      "type": "Decimal"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "filtered_level",
+      "name": "Filtered Level",
+      "type": "Decimal",
+      "desc": "Filtered level estimate (the hidden state) — use as the denoised signal.",
+      "optional": true
+    },
+    {
+      "id": "level_upper",
+      "name": "Level Upper Bound",
+      "type": "Decimal",
+      "desc": "Upper confidence bound for the level estimate.",
+      "optional": true
+    },
+    {
+      "id": "level_lower",
+      "name": "Level Lower Bound",
+      "type": "Decimal",
+      "desc": "Lower confidence bound for the level estimate.",
+      "optional": true
+    },
+    {
+      "id": "level_variance",
+      "name": "Level Variance",
+      "type": "Decimal",
+      "desc": "Model-implied variance of the filtered level under the selected process/observation noise assumptions.",
+      "optional": true
+    },
+    {
+      "id": "filtered_trend",
+      "name": "Filtered Trend",
+      "type": "Decimal",
+      "desc": "Filtered trend/velocity estimate (the 2nd state). Populated by the 2-state constant_velocity model; all-null for the 1-state random_walk model.",
+      "optional": true
+    },
+    {
+      "id": "trend_upper",
+      "name": "Trend Upper Bound",
+      "type": "Decimal",
+      "desc": "Upper confidence bound for the trend estimate; populated for 2-state models, all-null for random_walk.",
+      "optional": true
+    },
+    {
+      "id": "trend_lower",
+      "name": "Trend Lower Bound",
+      "type": "Decimal",
+      "desc": "Lower confidence bound for the trend estimate; populated for 2-state models, all-null for random_walk.",
+      "optional": true
+    },
+    {
+      "id": "predicted",
+      "name": "Predicted",
+      "type": "Decimal",
+      "desc": "Prior level prediction for this row, before its measurement update (x_t|t-1), not a next-row forecast. Initial state is seeded from the first supplied observation.",
+      "optional": true
+    },
+    {
+      "id": "log_likelihood",
+      "name": "Log-Likelihood",
+      "type": "Decimal",
+      "desc": "Total model log-likelihood over the retained observations, emitted at their final timestamp and null elsewhere.",
+      "optional": true
+    }
+  ],
+  "options": [
+    {
+      "id": "model_type",
+      "name": "Model Type",
+      "select": "KalmanModelType",
+      "default": "constant_velocity",
+      "desc": "Pre-built state-space model: random_walk (1-state level) or constant_velocity (2-state level+trend)"
+    },
+    {
+      "id": "process_noise",
+      "name": "Process Noise",
+      "type": "Decimal",
+      "default": 0.01,
+      "min": 1e-06,
+      "max": 10.0,
+      "desc": "Process noise variance Q. Higher = state changes faster"
+    },
+    {
+      "id": "obs_noise",
+      "name": "Observation Noise",
+      "type": "Decimal",
+      "default": 1.0,
+      "min": 1e-06,
+      "max": 100.0,
+      "desc": "Observation noise variance R. Higher = trust state more than observations"
+    },
+    {
+      "id": "initial_state_cov",
+      "name": "Initial State Covariance",
+      "type": "Decimal",
+      "default": 10.0,
+      "min": 0.001,
+      "max": 1000.0,
+      "desc": "Initial state uncertainty. Higher = learn faster from early observations"
+    },
+    {
+      "id": "confidence_level",
+      "name": "Confidence Level",
+      "type": "Decimal",
+      "default": 0.95,
+      "min": 0.8,
+      "max": 0.99,
+      "desc": "Confidence level for the uncertainty bounds — the z-score is computed from it (z = Phi^-1((1+level)/2)), so any level in [0.8, 0.99] is honored (0.90/0.95/0.99 give 1.645/1.96/2.576)."
+    }
+  ]
+}

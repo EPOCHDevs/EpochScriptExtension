@@ -1,0 +1,147 @@
+{
+  "id": "arima_infer",
+  "package": "TimeSeriesForecasting",
+  "kind": "transform",
+  "internalUse": false,
+  "modelCapabilities": [
+    "ObservedInference"
+  ],
+  "modelOutputUse": "ObservedCausal",
+  "modelArtifact": {
+    "consumes": "ARIMA",
+    "implementationId": "statsmodels.sarimax",
+    "implementationSchema": 1,
+    "payloadFormat": "statsmodels.sarimax.json.v1",
+    "outputSchemaVersion": 1,
+    "requiresReplayableSeed": false,
+    "compatibilityOptions": [
+      "d",
+      "p",
+      "q",
+      "with_constant"
+    ]
+  },
+  "name": "Infer With Fitted ARIMA Model",
+  "desc": "Load the exact immutable ARIMA artifact and continue its terminal conditioning checkpoint one observed row at a time. Fitted values and residuals are causal fixed-model diagnostics; the operation never refits and has no cadence option.",
+  "category": "Statistical",
+  "isCrossSectional": false,
+  "plotKind": "Null",
+  "dataLengthPolicy": "All",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "inputs": [
+    {
+      "id": "SLOT",
+      "name": "Observed Series",
+      "type": "Decimal",
+      "desc": "Ordered finite observations continuing the exact fit checkpoint.",
+      "semantic": "SameAsInput"
+    },
+    {
+      "id": "__model_artifact",
+      "name": "Compiler-owned Model Artifact Dependency",
+      "type": "String",
+      "optional": true,
+      "desc": "Internal same-DAG dependency inserted by the compiler. Authors bind only model_ref."
+    }
+  ],
+  "outputs": [
+    {
+      "id": "fitted",
+      "name": "Causal Fitted Value",
+      "type": "Decimal",
+      "desc": "Fixed-model one-step prediction available before assimilating each observed row while causally continuing the immutable training checkpoint.",
+      "semantic": "SameAsInput"
+    },
+    {
+      "id": "residual",
+      "name": "Causal Residual",
+      "type": "Decimal",
+      "desc": "Observed value minus the one-step prediction available before assimilating that row.",
+      "semantic": "SameAsInput"
+    },
+    {
+      "id": "phi_1",
+      "name": "AR(1) Coefficient",
+      "type": "Decimal",
+      "desc": "The immutable fit's first AR coefficient, or zero when p=0, repeated for provenance on the observed grid."
+    },
+    {
+      "id": "log_likelihood",
+      "name": "Fit Log Likelihood",
+      "type": "Decimal",
+      "desc": "Immutable training-fit log likelihood repeated on the observed grid."
+    },
+    {
+      "id": "aic",
+      "name": "Fit AIC",
+      "type": "Decimal",
+      "desc": "Immutable training-fit Akaike Information Criterion repeated on the observed grid."
+    },
+    {
+      "id": "bic",
+      "name": "Fit BIC",
+      "type": "Decimal",
+      "desc": "Immutable training-fit Bayesian Information Criterion repeated on the observed grid."
+    }
+  ],
+  "options": [
+    {
+      "id": "model_ref",
+      "name": "Model Reference",
+      "type": "String",
+      "isRequired": true,
+      "desc": "Local fit name for a same-DAG producer or the exact fit_execution_id origin. For an explicitly saved Platform model, use its returned model_ref with model_manifest_sha256. Compilation pins the selected artifact; this operation never refits or saves a model. The supplied p, d, q and with_constant must match that fit."
+    },
+    {
+      "id": "fit_execution_id",
+      "name": "Fit Execution",
+      "type": "String",
+      "default": "",
+      "desc": "For an execution-owned fit, select its exact producing execution and use model_ref as its local fit name. Empty selects a same-DAG fit or an explicitly saved model. Never refits or falls back to another origin."
+    },
+    {
+      "id": "p",
+      "name": "AR Order (p)",
+      "type": "Integer",
+      "default": 1,
+      "min": 0,
+      "max": 5,
+      "desc": "Autoregressive (AR) order."
+    },
+    {
+      "id": "d",
+      "name": "Differencing Order (d)",
+      "type": "Integer",
+      "default": 0,
+      "min": 0,
+      "max": 2,
+      "desc": "Differencing order."
+    },
+    {
+      "id": "q",
+      "name": "MA Order (q)",
+      "type": "Integer",
+      "default": 1,
+      "min": 0,
+      "max": 5,
+      "desc": "Moving-average (MA) order."
+    },
+    {
+      "id": "with_constant",
+      "name": "Include Constant",
+      "type": "Boolean",
+      "default": true,
+      "desc": "Intercept of the differenced ARMA equation; for d=1 this is drift."
+    },
+    {
+      "id": "model_manifest_sha256",
+      "name": "Selected Saved Model Manifest",
+      "type": "String",
+      "default": "",
+      "desc": "Exact manifest_sha256 returned when selecting a Platform saved model. Use with its model_ref to pin immutable resource provenance. Cannot be combined with fit_execution_id; missing or changed state never falls back to a native name or refit."
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "id": "arima_fit",
+  "package": "TimeSeriesForecasting",
+  "kind": "transform",
+  "internalUse": false,
+  "modelCapabilities": ["FitCapable"],
+  "modelArtifact": {
+    "produces": "ARIMA",
+    "implementationId": "statsmodels.sarimax",
+    "implementationSchema": 1,
+    "payloadFormat": "statsmodels.sarimax.json.v1",
+    "outputSchemaVersion": 1,
+    "requiresReplayableSeed": true,
+    "compatibilityOptions": ["d", "p", "q", "with_constant"]
+  },
+  "name": "Fit ARIMA Model",
+  "desc": "Fit one deterministic ARIMA(p,d,q) model over an ordered univariate training relation and retain its parameters, optimizer evidence, differencing provenance, and terminal conditioning checkpoint as an execution-owned fit under a local model_ref. Save the completed fit explicitly to add it to Space. Refit cadence and forecast horizon do not apply to this fit-once operation.",
+  "category": "Statistical",
+  "isCrossSectional": false,
+  "plotKind": "Null",
+  "dataLengthPolicy": "All",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "inputs": [
+    {
+      "id": "SLOT",
+      "name": "Training Series",
+      "type": "Decimal",
+      "desc": "One ordered finite series used to fit the reusable ARIMA model.",
+      "semantic": "SameAsInput"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "fit_digest",
+      "name": "Immutable Fit Digest",
+      "type": "String",
+      "indexPolicy": "Scalar",
+      "desc": "SHA-256 identity of the canonical manifest and fitted ARIMA payload.",
+      "semantic": "Category"
+    }
+  ],
+  "options": [
+    {
+      "id": "model_ref",
+      "name": "Model Reference",
+      "type": "String",
+      "isRequired": true,
+      "desc": "Execution-local name for this fit. Different executions may use the same name; a changed digest under the same execution/name is refused. Mutable latest selectors are rejected. This name does not save the fit."
+    },
+    {
+      "id": "p",
+      "name": "AR Order (p)",
+      "type": "Integer",
+      "default": 1,
+      "min": 0,
+      "max": 5,
+      "desc": "Autoregressive order."
+    },
+    {
+      "id": "d",
+      "name": "Differencing Order (d)",
+      "type": "Integer",
+      "default": 0,
+      "min": 0,
+      "max": 2,
+      "desc": "Differencing order preserved with the exact continuation checkpoint."
+    },
+    {
+      "id": "q",
+      "name": "MA Order (q)",
+      "type": "Integer",
+      "default": 1,
+      "min": 0,
+      "max": 5,
+      "desc": "Moving-average order."
+    },
+    {
+      "id": "with_constant",
+      "name": "Include Constant",
+      "type": "Boolean",
+      "default": true,
+      "desc": "Include the ARMA intercept; for d=1 this is drift in the differenced process."
+    },
+    {
+      "id": "max_iterations",
+      "name": "Max Iterations",
+      "type": "Integer",
+      "default": 500,
+      "min": 100,
+      "max": 5000,
+      "desc": "Maximum deterministic SLSQP iterations."
+    },
+    {
+      "id": "tolerance",
+      "name": "Convergence Tolerance",
+      "type": "Decimal",
+      "default": 1e-08,
+      "min": 1e-12,
+      "max": 0.0001,
+      "desc": "Deterministic optimizer convergence tolerance."
+    },
+    {
+      "id": "min_training_samples",
+      "name": "Min Training Samples",
+      "type": "Integer",
+      "default": 100,
+      "min": 30,
+      "max": 1000,
+      "desc": "Minimum finite observations required for the fit."
+    },
+    {
+      "id": "random_state",
+      "name": "Replayable Random Seed",
+      "type": "Integer",
+      "isRequired": true,
+      "min": 0,
+      "max": 2147483647,
+      "desc": "Explicit node-local base seed for deterministic SLSQP restarts; retained as authored fit evidence when an analytical zero-coefficient fit needs no restart."
+    }
+  ]
+}

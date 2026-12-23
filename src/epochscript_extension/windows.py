@@ -48,6 +48,14 @@ def check_walk_forward(transform: str, options: Options) -> None:
         )
 
 
+def too_little_history(rows: int, window: int) -> str:
+    """The warning of a walk-forward model that has no complete training window."""
+    return (
+        f"too little history: {rows} rows where this model needs a window of {window}. "
+        "It produces no output here"
+    )
+
+
 def walk_forward(rows: int, options: Options) -> list[tuple[slice, slice]]:
     """(training rows, output rows) of each fit.
 

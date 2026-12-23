@@ -197,7 +197,9 @@ def test_the_server_fits_in_one_call_and_uses_the_fit_in_later_ones(tmp_path):
             ("garch_forecast_from_fit", USE | {"horizon": 5}, {}, 1),
         ):
             folder = server.folder(transform, [value / 100 for value in NEW])
-            request = execute_request(transform, folder, options) | {"model_input_path": model, "inputs": slots}
+            request = execute_request(transform, folder, options) | {
+                "model_input_path": model, "held_out": True, "inputs": slots,
+            }  # fmt: skip
             status, body = server.connect().call("POST", "/v1/execute", request)
             assert (status, body.get("error")) == (200, None)
             table = read_table(folder / "output.arrow")

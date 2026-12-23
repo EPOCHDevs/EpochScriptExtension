@@ -1,0 +1,101 @@
+{
+  "category": "ML",
+  "dataLengthPolicy": "All",
+  "desc": "Fit one Gaussian HMM on every supplied row and describe those same rows with it: each row's decoded state, its smoothed state probabilities, and the fitted probability of moving from that row's state to each state next. State numbers keep one meaning across the whole output. Uses hindsight: every output row depends on the whole sample, including later rows. Use it to describe a period. For trading, or for what was known at the time, use the causal operation. The compiler warns when this output drives a strategy executor, and the study still runs. Nothing is saved. hmm_fit with the same seed, options and rows refits the same model when the user asks to save it.",
+  "id": "hmm_full_sample",
+  "inputs": [
+    {
+      "desc": "Numeric feature columns used as HMM observations.",
+      "id": "SLOT",
+      "name": "Features",
+      "semantic": "SameAsInput",
+      "type": "NumericTuple"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": false,
+  "kind": "transform",
+  "modelCapabilities": [
+    "FitCapable",
+    "RetrospectiveSmoothing"
+  ],
+  "modelOutputUse": "RetrospectiveOnly",
+  "name": "Whole-Sample Hidden Markov Model",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 3,
+      "desc": "Number of hidden states (regimes). A fit needs at least 5 usable rows per state (15 for 3 states), whatever min_training_samples says; with fewer it produces no output and a run warning.",
+      "id": "num_states",
+      "max": 10,
+      "min": 2,
+      "name": "Number of States",
+      "type": "Integer"
+    },
+    {
+      "default": 1e-10,
+      "desc": "Baum-Welch log-likelihood improvement threshold for stopping training; it does not guarantee a globally optimal or stable economic model.",
+      "id": "tolerance",
+      "max": 0.001,
+      "min": 1e-15,
+      "name": "Convergence Tolerance",
+      "type": "Decimal"
+    },
+    {
+      "desc": "Training seed, required. With the same build, the same seed, options and rows refit the same model, so a model that was described can be saved later as the identical model.",
+      "id": "random_state",
+      "max": 2147483647,
+      "min": 0,
+      "name": "Random Seed",
+      "type": "Integer"
+    },
+    {
+      "default": 100,
+      "desc": "Fewest usable rows the single fit needs. A row is usable when every feature is finite. With fewer, the operation produces no output and a run warning.",
+      "id": "min_training_samples",
+      "max": 1000000,
+      "min": 10,
+      "name": "Minimum Rows",
+      "type": "Integer"
+    }
+  ],
+  "outputs": [
+    {
+      "desc": "Most likely state sequence over the whole sample (Viterbi), in 0..num_states-1. A state number keeps one meaning on every row of this output, so rows can be grouped by state. Numbers are arbitrary between separate fits and are not ordered by volatility or return.",
+      "id": "state",
+      "name": "Decoded State",
+      "optional": true,
+      "semantic": "Category",
+      "type": "Integer"
+    },
+    {
+      "desc": "P(S_t | every row of the sample) as fractions in [0, 1], summing to 1 for each returned tuple; length num_states. Forward-backward probabilities from the one fit; later rows inform earlier ones.",
+      "id": "state_probs",
+      "name": "Smoothed State Probabilities",
+      "semantic": "Percent",
+      "type": "NumericTuple"
+    },
+    {
+      "desc": "For a row decoded as state i, the fitted probability that the next row is in state j, for j = 0..num_states-1: row i of the fitted transition matrix. Every row in state i carries the same values, so grouping rows by state gives the matrix. Values are probability fractions, not percentages out of 100.",
+      "id": "transition_probs",
+      "name": "Fitted Transition Probabilities",
+      "semantic": "Percent",
+      "type": "NumericTuple"
+    }
+  ],
+  "package": "RegimeDetection",
+  "plotKind": "Null",
+  "tuple_output_specs": [
+    {
+      "id": "state_probs",
+      "size": "num_states"
+    },
+    {
+      "id": "transition_probs",
+      "size": "num_states"
+    }
+  ]
+}

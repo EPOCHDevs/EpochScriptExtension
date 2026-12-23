@@ -28,7 +28,9 @@ def fit(server, name="fit", mode="good"):
 
 def use(server, model, name="use"):
     folder = server.folder(name, [1.0, 2.0])
-    request = execute_request("probe_use", folder, {}) | {"model_input_path": str(folder / "model.json")}
+    request = execute_request("probe_use", folder, {}) | {
+        "model_input_path": str(folder / "model.json"), "held_out": True,
+    }  # fmt: skip
     (folder / "model.json").write_bytes(model)
     return folder, server.connect().call("POST", "/v1/execute", request)
 
@@ -82,6 +84,7 @@ def test_a_broken_fit_fails_and_leaves_no_model(server, mode):
     [
         ("probe_fit", {"mode": "good"}, {}, "needs 'model_output_path'"),
         ("probe_use", {}, {}, "needs 'model_input_path'"),
+        ("probe_use", {}, {"model_input_path": "/x"}, "needs 'held_out'"),
         ("adf", ADF_DEFAULTS, {"model_output_path": "/x"}, "must not have 'model_output_path'"),
         ("adf", ADF_DEFAULTS, {"model_input_path": "/x"}, "must not have 'model_input_path'"),
     ],

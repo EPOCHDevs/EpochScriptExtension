@@ -109,10 +109,11 @@ more path in the request.
 | Metadata | The request also has | The server |
 |---|---|---|
 | `produces` | `model_output_path` | Writes the model file there. It writes no output table |
-| `consumes` | `model_input_path` | Reads the model file, then answers like any other transform |
+| `consumes` | `model_input_path`, `held_out` | Reads the model file, then answers like any other transform |
 
 Sending either path to a transform that does not declare it is `bad_request`, and so is leaving it
-out. The rules for `input_path` apply to both.
+out. The rules for `input_path` apply to both. `held_out` is `true` when every input row is after the
+last row the model was fitted on.
 
 The answer to a fit has no `rows`:
 

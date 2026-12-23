@@ -18,7 +18,7 @@ REGISTRY = Registry()
 CHOICES = {"model_ref": "saved", "random_state": 7, "horizon": 5, "min_training_samples": 100}
 
 
-def call(service, folder, transform, values, **paths):
+def call(service, folder, transform, values, **extra):
     metadata = REGISTRY.get(transform).metadata
     options = {o["id"]: CHOICES.get(o["id"], o.get("default")) for o in metadata["options"]}
     for option in metadata["options"]:
@@ -30,7 +30,7 @@ def call(service, folder, transform, values, **paths):
         with pa.ipc.new_file(sink, table.schema) as writer:
             writer.write_table(table)
     request = execute_request(transform, folder, options) | {"inputs": slots}
-    return service.execute(request | {name: str(path) for name, path in paths.items()})
+    return service.execute(request | extra)
 
 
 def families():
@@ -58,10 +58,10 @@ def test_a_plain_transform(tmp_path, transform):
 @pytest.mark.parametrize("fit", USES)
 def test_a_fit_and_everything_that_uses_it(tmp_path, fit):
     service, model = Service(REGISTRY, tmp_path), tmp_path / "model.json"
-    call(service, tmp_path, fit, RETURNS, model_output_path=model)
+    call(service, tmp_path, fit, RETURNS, model_output_path=str(model))
     assert len(USES[fit]) == 3
     for transform in USES[fit]:
-        reply = call(service, tmp_path, transform, RETURNS[-40:], model_input_path=model)
+        reply = call(service, tmp_path, transform, RETURNS[-40:], model_input_path=str(model), held_out=False)
         table = read_table(tmp_path / "output.arrow")
         assert table.num_rows == reply["num_rows"] == (1 if transform.endswith("_from_fit") else 40)
-        assert all(np.isfinite(column.to_numpy()).all() for column in table.columns)
+        assert all(np.isfinite(column.to_numpy()).all() for column in table.flatten().columns)

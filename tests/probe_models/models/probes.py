@@ -37,6 +37,15 @@ class WrongRows(Model):
         return Outputs(Rows.INPUT, {"result": np.zeros(inputs.num_rows + 1)})
 
 
+class Tail(Model):
+    """Answers for the last rows only, and warns about it."""
+
+    id = "probe_tail"
+
+    def execute(self, inputs: Inputs, options: Options) -> Outputs:
+        return Outputs(Rows.LAST, {"result": inputs.numbers("SLOT")[2:]}, warnings=["two rows trained"])
+
+
 class Raise(Model):
     id = "probe_raise"
 

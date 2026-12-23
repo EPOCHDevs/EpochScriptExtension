@@ -1,0 +1,177 @@
+{
+  "id": "rolling_garch",
+  "package": "TimeSeriesForecasting",
+  "kind": "transform",
+  "internalUse": false,
+  "semanticContracts": [
+    "RollingTimeSeries"
+  ],
+  "modelCapabilities": [
+    "FitCapable",
+    "ObservedInference",
+    "ForecastCapable"
+  ],
+  "modelOutputUse": "ObservedCausal",
+  "name": "Rolling GARCH Volatility",
+  "desc": "Walk-forward GARCH variance estimation. Each fit demeans its own training returns by their arithmetic sample mean before optimizing variance parameters; the mean is not jointly optimized or configurable. In Rolling/Expanding mode, outputs are on prediction rows after the training window. With step_size=forecast_horizon=1, row u is trained on the preceding window and forecasts the return at u, not u+1.",
+  "category": "Volatility",
+  "plotKind": "generic",
+  "dataLengthPolicy": "Rolling",
+  "periodOptionIds": [
+    "window_size"
+  ],
+  "isCrossSectional": false,
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "inputs": [
+    {
+      "id": "SLOT",
+      "name": "Returns",
+      "type": "Decimal"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "conditional_variance",
+      "name": "Conditional Variance",
+      "type": "Decimal",
+      "desc": "Terminal training-window conditional variance, repeated on the following prediction block; the prediction-row return is not used to fit it.",
+      "optional": true
+    },
+    {
+      "id": "forecast_variance",
+      "name": "Forecast Variance",
+      "type": "Decimal",
+      "desc": "h-step-ahead variance scalar, held across the prediction block. With Rolling/Expanding and step_size=forecast_horizon=1, it is indexed at its target row; score against the same-row return without another lag or lead.",
+      "optional": true
+    },
+    {
+      "id": "volatility",
+      "name": "Volatility",
+      "type": "Decimal",
+      "desc": "Square root of terminal training-window variance, repeated across the prediction block. Units match the input returns; any annualization must match the actual observation cadence.",
+      "optional": true
+    },
+    {
+      "id": "forecast_volatility",
+      "name": "Forecast Volatility",
+      "type": "Decimal",
+      "desc": "sqrt(forecast_variance) — h-step-ahead volatility prediction.",
+      "optional": true
+    },
+    {
+      "id": "persistence",
+      "name": "Persistence",
+      "type": "Decimal",
+      "desc": "Sum of fitted ARCH and GARCH coefficients. Below one for the admitted stationary fit; values near one imply slow variance mean reversion under that model.",
+      "optional": true
+    },
+    {
+      "id": "var_95",
+      "name": "VaR 95%",
+      "type": "Decimal",
+      "desc": "Parametric 95% Value-at-Risk as a centered innovation loss magnitude: the selected distribution's 95% quantile times forecast volatility (1.645 for normal, about 1.610 for studentt). In input-return units; the training sample mean is not added back.",
+      "optional": true
+    },
+    {
+      "id": "var_99",
+      "name": "VaR 99%",
+      "type": "Decimal",
+      "desc": "Parametric 99% Value-at-Risk as a centered innovation loss magnitude: the selected distribution's 99% quantile times forecast volatility (2.326 for normal, about 2.508 for studentt). In input-return units; the training sample mean is not added back.",
+      "optional": true
+    }
+  ],
+  "options": [
+    {
+      "id": "p",
+      "name": "ARCH Order (p)",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 5,
+      "desc": "ARCH order - number of lagged squared residuals"
+    },
+    {
+      "id": "q",
+      "name": "GARCH Order (q)",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 5,
+      "desc": "GARCH order - number of lagged variances"
+    },
+    {
+      "id": "distribution",
+      "name": "Error Distribution",
+      "select": "DistributionType",
+      "default": "normal",
+      "desc": "Likelihood distribution for the fit (normal | studentt, t with fixed df=8). var_95/var_99 use the same distribution's quantiles: 1.645/2.326 for normal, about 1.610/2.508 for studentt."
+    },
+    {
+      "id": "max_iterations",
+      "name": "Max Iterations",
+      "type": "Integer",
+      "default": 500,
+      "min": 100,
+      "max": 5000,
+      "desc": "Maximum optimization iterations"
+    },
+    {
+      "id": "tolerance",
+      "name": "Convergence Tolerance",
+      "type": "Decimal",
+      "default": 1e-08,
+      "min": 1e-12,
+      "max": 0.0001,
+      "desc": "Convergence tolerance for optimization"
+    },
+    {
+      "id": "window_size",
+      "name": "Window Size",
+      "type": "Integer",
+      "default": 252,
+      "min": 50,
+      "desc": "Training window in observations; 252 is a default row count, not an exact calendar year."
+    },
+    {
+      "id": "step_size",
+      "name": "Step Size",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 21,
+      "desc": "Rows to advance per retrain (must be >= forecast_horizon)"
+    },
+    {
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "MLWindowType",
+      "default": "Rolling",
+      "desc": "`Rolling` retrains GARCH on a fixed-size sliding window; `Expanding` retrains on a window that grows from the initial training set."
+    },
+    {
+      "id": "forecast_horizon",
+      "name": "Forecast Horizon",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 21,
+      "desc": "Steps ahead to forecast"
+    },
+    {
+      "id": "min_training_samples",
+      "name": "Min Training Samples",
+      "type": "Integer",
+      "default": 100,
+      "min": 50,
+      "max": 1000,
+      "desc": "Minimum usable observations for estimation; window_size must be at least this value."
+    }
+  ],
+  "implPaths": [
+    "components/timeseries/rolling/rolling_garch.h",
+    "components/timeseries/rolling/rolling_ts_base.h"
+  ]
+}

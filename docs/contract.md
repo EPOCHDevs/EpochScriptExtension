@@ -64,7 +64,7 @@ guess. Whole numbers may be sent as `100` or `100.0`.
   folder, and deletes both files afterwards.
 
 ```json
-{"rows": "input", "num_rows": 1000, "model_seconds": 0.21}
+{"rows": "input", "num_rows": 1000, "warnings": [], "model_seconds": 0.21}
 ```
 
 `rows` says whose rows the output has:
@@ -72,9 +72,12 @@ guess. Whole numbers may be sent as `100` or `100.0`.
 | `rows` | Meaning | What the engine attaches |
 |---|---|---|
 | `input` | One output row for each input row, in the same order | The input's own index |
+| `last` | The last `num_rows` input rows. A model that trains on the first rows has no output for them | The same rows of the input's own index |
 | `scalar` | Exactly one row with no position in time | A one-row range |
 
 The server never returns an index and never invents one.
+
+`warnings` are sentences for the author. The study goes on.
 
 ## Exchange files
 

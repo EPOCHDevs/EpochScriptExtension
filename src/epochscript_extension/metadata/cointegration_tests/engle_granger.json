@@ -1,0 +1,120 @@
+{
+  "category": "Statistical",
+  "dataLengthPolicy": "All",
+  "desc": "Two-step Engle-Granger test: fit Y on X, then test fitted residuals for a unit root using cointegration-specific critical values. Rejection supports cointegration under the test specification; it is not proof of future mean reversion.",
+  "id": "engle_granger",
+  "inputs": [
+    {
+      "id": "y",
+      "name": "Dependent Series (Y)",
+      "type": "Decimal"
+    },
+    {
+      "id": "x",
+      "name": "Independent Series (X)",
+      "type": "Decimal"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": false,
+  "kind": "transform",
+  "name": "Engle-Granger Cointegration",
+  "nullPolicy": {
+    "input": "Allow",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 100,
+      "desc": "In Rolling mode, the fixed source-row window width; fitting uses complete X/Y pairs after null removal, subject to min_periods. In Expanding mode, the initial observation floor before the sample grows. In Full mode, the observation floor for one fit over the complete input.",
+      "id": "window",
+      "min": 20,
+      "name": "Window Size",
+      "type": "Integer"
+    },
+    {
+      "default": 0,
+      "desc": "Rolling-only complete-pair floor after rows with a null X or Y are removed. The compiler-sealed default 0 means strict: require `window` complete pairs. Authors may explicitly set 1 <= min_periods <= window to fit a partially populated fixed-width window; this never changes the window width. Expanding and Full reject an authored nonzero value and continue to use `window` as their explicit floor. The test also needs at least 2 * adf_lag + 3 complete pairs; a window below either floor emits nulls.",
+      "id": "min_periods",
+      "min": 0,
+      "name": "Minimum Complete Observations",
+      "type": "Integer"
+    },
+    {
+      "default": 1,
+      "desc": "Number of lags for ADF test on residuals (default 1).",
+      "id": "adf_lag",
+      "max": 20,
+      "min": 1,
+      "name": "ADF Lags",
+      "type": "Integer"
+    },
+    {
+      "default": 0.05,
+      "desc": "Significance level for the is_cointegrated flag (default 0.05). Only 0.01, 0.05 and 0.10 are honored — each indexes one column of the MacKinnon cointegration critical-value table; the compiler rejects any other value. Affects is_cointegrated only; adf_stat and p_value do not change with the selected flag threshold.",
+      "id": "significance",
+      "max": 0.1,
+      "min": 0.01,
+      "name": "Significance Level",
+      "type": "Decimal"
+    },
+    {
+      "default": "Rolling",
+      "desc": "Rolling fits the cointegration relationship over a fixed-width moving window; Expanding fits over a growing sample anchored at the series start; Full fits the relationship once over the entire input and emits hedge_ratio / intercept / spread / adf_stat / p_value / critical values / is_cointegrated as one genuine Scalar row per output, with no temporal coordinate. In Full mode, when the input is shorter than `window`, every output is one typed-null Scalar.",
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "WindowType"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "hedge_ratio",
+      "name": "Hedge Ratio (beta)",
+      "type": "Decimal"
+    },
+    {
+      "id": "intercept",
+      "name": "Intercept (alpha)",
+      "type": "Decimal"
+    },
+    {
+      "id": "spread",
+      "name": "Spread (Y - alpha - beta*X)",
+      "type": "Decimal"
+    },
+    {
+      "id": "adf_stat",
+      "name": "ADF Statistic",
+      "type": "Decimal"
+    },
+    {
+      "id": "p_value",
+      "name": "P-Value",
+      "type": "Decimal"
+    },
+    {
+      "id": "critical_1pct",
+      "name": "1% Critical Value",
+      "type": "Decimal"
+    },
+    {
+      "id": "critical_5pct",
+      "name": "5% Critical Value",
+      "type": "Decimal"
+    },
+    {
+      "id": "critical_10pct",
+      "name": "10% Critical Value",
+      "type": "Decimal"
+    },
+    {
+      "id": "is_cointegrated",
+      "name": "Is Cointegrated (0 or 1)",
+      "type": "Integer"
+    }
+  ],
+  "package": "CointegrationTests",
+  "periodOptionIds": [
+    "window"
+  ]
+}

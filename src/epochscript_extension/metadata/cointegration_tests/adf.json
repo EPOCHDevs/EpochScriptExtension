@@ -103,8 +103,5 @@
       "default": "Rolling",
       "desc": "Rolling evaluates a moving sample; Expanding evaluates the growing sample. Full evaluates the complete input once and returns one Scalar per output, without a temporal coordinate. In Full mode, each Scalar is null when there are fewer than `window` valid observations."
     }
-  ],
-  "implPaths": [
-    "components/hosseinmoein/statistics/adf.h"
   ]
 }

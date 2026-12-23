@@ -14,6 +14,7 @@ acceptable, and asks for a result. [docs/contract.md](docs/contract.md) describe
 | `arima_infer`, `arima_forecast`, `arima_forecast_from_fit` | A saved `arima_fit`, continued with statsmodels' own Kalman filter |
 | `kalman_filter` | statsmodels `UnobservedComponents` |
 | `kmeans`, `kmeans_full_sample` | scikit-learn `KMeans` |
+| `hmm`, `hmm_smooth`, `hmm_full_sample`, `hmm_fit`, `hmm_infer`, `hmm_forecast`, `hmm_predictive_score` | hmmlearn `GaussianHMM` |
 | `dbscan`, `dbscan_full_sample` | scikit-learn `DBSCAN` |
 
 ## Install and run

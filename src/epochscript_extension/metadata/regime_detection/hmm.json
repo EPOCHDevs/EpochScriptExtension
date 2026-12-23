@@ -1,0 +1,126 @@
+{
+  "category": "ML",
+  "dataLengthPolicy": "Rolling",
+  "desc": "Hidden Markov Model with rolling/expanding window training and causal filtered inference. Each refit carries the terminal training-window posterior into its prediction block, and each output row uses no observations after that row; retrospective Viterbi or forward-backward smoothing is not exposed by this strategy-facing transform.",
+  "id": "hmm",
+  "inputs": [
+    {
+      "desc": "Numeric feature columns used as HMM observations.",
+      "id": "SLOT",
+      "name": "Features",
+      "semantic": "SameAsInput",
+      "type": "NumericTuple"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": false,
+  "kind": "transform",
+  "modelCapabilities": [
+    "FitCapable",
+    "ObservedInference"
+  ],
+  "modelOutputUse": "ObservedCausal",
+  "name": "Hidden Markov Model",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 252,
+      "desc": "Size of training window (for rolling) or minimum window (for expanding)",
+      "id": "window_size",
+      "min": 20,
+      "name": "Window Size",
+      "type": "Integer"
+    },
+    {
+      "default": 21,
+      "desc": "How often to refit the model. Integers are exact bar counts; elapsed durations such as 1W or 1M follow the actual timestamp index. Default 21 bars.",
+      "id": "refit_every",
+      "name": "Refit Cadence",
+      "type": "Duration"
+    },
+    {
+      "default": "Rolling",
+      "desc": "`rolling` uses a fixed-size training window that slides forward; `expanding` grows the training window from start.",
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "MLWindowType"
+    },
+    {
+      "default": 100,
+      "desc": "Minimum samples required before first prediction",
+      "id": "min_training_samples",
+      "max": 10000,
+      "min": 10,
+      "name": "Min Training Samples",
+      "type": "Integer"
+    },
+    {
+      "default": 1,
+      "desc": "How often to emit a prediction, anchored to the first output row. Integers are exact bar counts; elapsed durations such as 1W or 1M follow the actual timestamp index. Rows between emits are NULL on every output column; ffill densifies.",
+      "id": "predict_step",
+      "name": "Prediction Frequency",
+      "type": "Duration"
+    },
+    {
+      "default": 3,
+      "desc": "Number of hidden states (regimes). Each fit needs at least 5 usable rows per state (15 for 3 states), whatever min_training_samples says.",
+      "id": "num_states",
+      "max": 10,
+      "min": 2,
+      "name": "Number of States",
+      "type": "Integer"
+    },
+    {
+      "default": 1e-10,
+      "desc": "Baum-Welch log-likelihood improvement threshold for stopping training; it does not guarantee a globally optimal or stable economic model.",
+      "id": "tolerance",
+      "max": 0.001,
+      "min": 1e-15,
+      "name": "Convergence Tolerance",
+      "type": "Decimal"
+    },
+    {
+      "default": -1,
+      "desc": "HMM training seed. -1 draws a new seed for each run, so states can differ between runs. With a non-negative value, identical data and builds give identical results.",
+      "id": "random_state",
+      "max": 2147483647,
+      "min": -1,
+      "name": "Random Seed",
+      "type": "Integer"
+    }
+  ],
+  "outputs": [
+    {
+      "desc": "Argmax of the causal filtered posterior P(S_t | observations through t), in 0..num_states-1. State IDs are arbitrary/unordered — NOT magnitude-ordered (state 0 is not 'low' regime) — and can be permuted at every retrain. Bars not emitted under predict_step are NULL (not -1); ffill densifies.",
+      "id": "state",
+      "name": "Most Likely State",
+      "optional": true,
+      "semantic": "Category",
+      "type": "Integer"
+    },
+    {
+      "desc": "Causal filtered probabilities P(S_t | observations through t) as fractions in [0, 1], summing to 1 for each returned tuple; length = num_states. Later rows in the prediction block cannot change an earlier row. Tuple slots share the raw state's permutation instability across retrains; state_probs[0] has no permanent economic meaning.",
+      "id": "state_probs",
+      "name": "State Probabilities",
+      "semantic": "Percent",
+      "type": "NumericTuple"
+    }
+  ],
+  "package": "RegimeDetection",
+  "periodOptionIds": [
+    "window_size"
+  ],
+  "plotKind": "Null",
+  "semanticContracts": [
+    "RollingML"
+  ],
+  "tuple_output_specs": [
+    {
+      "id": "state_probs",
+      "size": "num_states"
+    }
+  ]
+}

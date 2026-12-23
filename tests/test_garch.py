@@ -176,9 +176,11 @@ def test_too_little_history_gives_no_rows_and_says_so():
 
 
 def test_a_window_that_cannot_be_fitted_is_named():
+    # The second window holds only zeros. One with a few zeros at its end can fail for another
+    # reason, and which one does depends on rounding.
     rows = np.concatenate([returns(150), np.zeros(160)])
-    with pytest.raises(ExecutionFailed, match=r"rolling_garch: window \d+ of 40: the returns never change"):
-        RollingGarch().execute(inputs(rows), ROLLING)
+    with pytest.raises(ExecutionFailed, match="rolling_garch: window 2 of 2: the returns never change"):
+        RollingGarch().execute(inputs(rows), ROLLING | {"step_size": 150})
 
 
 def test_the_server_fits_in_one_call_and_uses_the_fit_in_later_ones(tmp_path):
@@ -197,7 +199,9 @@ def test_the_server_fits_in_one_call_and_uses_the_fit_in_later_ones(tmp_path):
             ("garch_forecast_from_fit", USE | {"horizon": 5}, {}, 1),
         ):
             folder = server.folder(transform, [value / 100 for value in NEW])
-            request = execute_request(transform, folder, options) | {"model_input_path": model, "inputs": slots}
+            request = execute_request(transform, folder, options) | {
+                "model_input_path": model, "held_out": True, "inputs": slots,
+            }  # fmt: skip
             status, body = server.connect().call("POST", "/v1/execute", request)
             assert (status, body.get("error")) == (200, None)
             table = read_table(folder / "output.arrow")

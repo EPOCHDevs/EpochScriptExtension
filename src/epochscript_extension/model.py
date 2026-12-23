@@ -33,6 +33,7 @@ class Inputs:
     table: pa.Table
     slots: Mapping[str, Sequence[str]]  # slot id -> its columns in `table`, in authored order
     saved: Mapping[str, Any] | None = None  # the fitted state, for a transform that uses a saved model
+    held_out: bool = False  # with a saved model: every row is after the rows it was fitted on
     times: np.ndarray | None = None  # when each row is, sent when an option is a length of time
 
     @property

@@ -21,7 +21,7 @@ from .model import Fit, Inputs, Outputs, Rows
 from .options import normalise
 from .registry import Registry
 
-LIBRARIES = ("arch", "numpy", "pandas", "pyarrow", "scikit-learn", "scipy", "statsmodels")
+LIBRARIES = ("arch", "hmmlearn", "numpy", "pandas", "pyarrow", "scikit-learn", "scipy", "statsmodels")
 
 # The metadata's output types and the Arrow type each one travels as.
 ARROW_TYPES = {
@@ -72,8 +72,9 @@ class Service:
         _model_file(request, "model_input_path", uses)
         inputs = self._read(request)
         if uses:
+            _fields(request, required={"held_out": bool})
             state = saved_model.read(self._inside(request["model_input_path"]), entry.metadata)
-            inputs = dataclasses.replace(inputs, saved=state)
+            inputs = dataclasses.replace(inputs, saved=state, held_out=request["held_out"])
 
         started = time.perf_counter()
         try:

@@ -1,0 +1,88 @@
+{
+  "category": "ML",
+  "dataLengthPolicy": "All",
+  "desc": "Load one immutable HMM artifact and emit each supplied observation's one-step log predictive density before assimilating that row. The first row starts from the sealed terminal training posterior; later rows condition on preceding supplied observations. For held-out, time-causal evaluation, all input rows must be strictly after the fit cutoff. Earlier or overlapping inputs are computed unchanged with MODEL_SCORE_NOT_HELD_OUT and are not held-out or time-causal evaluation evidence. This is not training likelihood, a state-label target, or model selection.",
+  "id": "hmm_predictive_score",
+  "inputs": [
+    {
+      "desc": "Ordered numeric feature rows with the same feature meaning and order the artifact was fit on. For held-out, time-causal evidence, supply only rows strictly after the immutable fit cutoff; if the first row is at or before the cutoff, scores are still computed unchanged and a MODEL_SCORE_NOT_HELD_OUT warning is emitted. Feature differences the artifact accepts produce compatibility warnings, and incompatible features fail. Inputs are never rewritten.",
+      "id": "SLOT",
+      "name": "Scored Features",
+      "semantic": "SameAsInput",
+      "type": "NumericTuple"
+    },
+    {
+      "desc": "Internal same-DAG digest edge or compiler-resolved external digest. Authors bind only model_ref.",
+      "id": "__model_artifact",
+      "name": "Compiler-owned Model Artifact Dependency",
+      "optional": true,
+      "type": "String"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": false,
+  "kind": "transform",
+  "modelArtifact": {
+    "compatibilityOptions": [
+      "num_states"
+    ],
+    "consumes": "HMM",
+    "implementationId": "hmmlearn.gaussian_hmm",
+    "implementationSchema": 1,
+    "outputSchemaVersion": 1,
+    "payloadFormat": "hmmlearn.gaussian_hmm.json.v1",
+    "requiresReplayableSeed": false
+  },
+  "modelCapabilities": [
+    "ObservedInference"
+  ],
+  "modelOutputUse": "ObservedCausal",
+  "name": "Score Held-Out HMM Observations",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "desc": "Local fit name for a same-DAG producer or the exact fit_execution_id origin. For an explicitly saved Platform model, use its returned model_ref with model_manifest_sha256. Compilation pins the selected artifact; this operation never refits or saves a model.",
+      "id": "model_ref",
+      "isRequired": true,
+      "name": "Model Reference",
+      "type": "String"
+    },
+    {
+      "default": "",
+      "desc": "For an execution-owned fit, select its exact producing execution and use model_ref as its local fit name. Empty selects a same-DAG fit or an explicitly saved model. Never refits or falls back to another origin.",
+      "id": "fit_execution_id",
+      "name": "Fit Execution",
+      "type": "String"
+    },
+    {
+      "default": 3,
+      "desc": "Must exactly match the selected immutable HMM artifact.",
+      "id": "num_states",
+      "max": 10,
+      "min": 2,
+      "name": "Number of States",
+      "type": "Integer"
+    },
+    {
+      "default": "",
+      "desc": "Exact manifest_sha256 returned when selecting a Platform saved model. Use with its model_ref to pin immutable resource provenance. Cannot be combined with fit_execution_id; missing or changed state never falls back to a native name or refit.",
+      "id": "model_manifest_sha256",
+      "name": "Selected Saved Model Manifest",
+      "type": "String"
+    }
+  ],
+  "outputs": [
+    {
+      "desc": "Per-row one-step log p(y_t | immutable training history, earlier supplied rows), evaluated before row t is assimilated. Compare models on the same scored rows with the same feature meaning, order, units, timeframe, grid and preprocessing; higher density is better only under those comparable conditions. This is a log density: it may be positive and is not a probability. Treat it as held-out evidence only if the rows are strictly after the fit cutoff (see SLOT) and the model was not trained on data later than the scored rows.",
+      "id": "log_predictive_density",
+      "name": "One-Step Log Predictive Density",
+      "semantic": "Unspecified",
+      "type": "Decimal"
+    }
+  ],
+  "package": "RegimeDetection",
+  "plotKind": "Null"
+}

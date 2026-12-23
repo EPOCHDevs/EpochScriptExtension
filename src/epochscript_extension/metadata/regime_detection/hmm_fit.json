@@ -1,0 +1,85 @@
+{
+  "category": "ML",
+  "dataLengthPolicy": "All",
+  "desc": "Fit one replayable Gaussian HMM over the supplied ordered feature relation and retain it as an execution-owned fit under a local model_ref. The output is the exact content digest. Fitting does not add a saved model to Space; Save the completed fit explicitly to add it to Space. Refit cadence and output sampling do not apply to this fit-once operation.",
+  "id": "hmm_fit",
+  "inputs": [
+    {
+      "desc": "Ordered numeric feature columns used to fit the reusable HMM.",
+      "id": "SLOT",
+      "name": "Training Features",
+      "semantic": "SameAsInput",
+      "type": "NumericTuple"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": false,
+  "kind": "transform",
+  "modelArtifact": {
+    "compatibilityOptions": [
+      "num_states"
+    ],
+    "implementationId": "hmmlearn.gaussian_hmm",
+    "implementationSchema": 1,
+    "outputSchemaVersion": 1,
+    "payloadFormat": "hmmlearn.gaussian_hmm.json.v1",
+    "produces": "HMM",
+    "requiresReplayableSeed": true
+  },
+  "modelCapabilities": [
+    "FitCapable"
+  ],
+  "name": "Fit Hidden Markov Model",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "desc": "Execution-local name for this fit. Different executions may use the same name; a changed digest under the same execution/name is refused. Mutable latest selectors are rejected. This name does not save the fit.",
+      "id": "model_ref",
+      "isRequired": true,
+      "name": "Model Reference",
+      "type": "String"
+    },
+    {
+      "default": 3,
+      "desc": "Number of hidden states in the fitted Gaussian HMM. Fitting requires at least 5 rows per state with every feature finite; an insufficient fit is refused.",
+      "id": "num_states",
+      "max": 10,
+      "min": 2,
+      "name": "Number of States",
+      "type": "Integer"
+    },
+    {
+      "default": 1e-10,
+      "desc": "Baum-Welch convergence tolerance.",
+      "id": "tolerance",
+      "max": 0.001,
+      "min": 1e-15,
+      "name": "Convergence Tolerance",
+      "type": "Decimal"
+    },
+    {
+      "desc": "Explicit node-local seed required for a reusable artifact.",
+      "id": "random_state",
+      "isRequired": true,
+      "max": 2147483647,
+      "min": 0,
+      "name": "Replayable Random Seed",
+      "type": "Integer"
+    }
+  ],
+  "outputs": [
+    {
+      "desc": "SHA-256 identity of the canonical manifest and fitted HMM payload.",
+      "id": "fit_digest",
+      "indexPolicy": "Scalar",
+      "name": "Immutable Fit Digest",
+      "semantic": "Category",
+      "type": "String"
+    }
+  ],
+  "package": "RegimeDetection",
+  "plotKind": "Null"
+}

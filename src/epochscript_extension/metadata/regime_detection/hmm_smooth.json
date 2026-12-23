@@ -1,0 +1,126 @@
+{
+  "category": "ML",
+  "dataLengthPolicy": "Rolling",
+  "desc": "Retrospective rolling/expanding Gaussian HMM smoothing and Viterbi decode. Each refit carries the terminal training-window posterior into the next prediction block, then uses the complete block to compute smoothed probabilities and decoded states. Later rows can revise earlier rows. The compiler preserves this provenance and warns when it drives a strategy executor, but does not reject the composition.",
+  "id": "hmm_smooth",
+  "inputs": [
+    {
+      "desc": "Numeric feature columns used as HMM observations.",
+      "id": "SLOT",
+      "name": "Features",
+      "semantic": "SameAsInput",
+      "type": "NumericTuple"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": false,
+  "kind": "transform",
+  "modelCapabilities": [
+    "FitCapable",
+    "RetrospectiveSmoothing"
+  ],
+  "modelOutputUse": "RetrospectiveOnly",
+  "name": "Retrospective Hidden Markov Smoother",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 252,
+      "desc": "Size of training window (for rolling) or minimum window (for expanding)",
+      "id": "window_size",
+      "min": 20,
+      "name": "Window Size",
+      "type": "Integer"
+    },
+    {
+      "default": 21,
+      "desc": "How often to refit the model. Integers are exact bar counts; elapsed durations such as 1W or 1M follow the actual timestamp index. Default 21 bars.",
+      "id": "refit_every",
+      "name": "Refit Cadence",
+      "type": "Duration"
+    },
+    {
+      "default": "Rolling",
+      "desc": "`rolling` uses a fixed-size training window that slides forward; `expanding` grows the training window from start.",
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "MLWindowType"
+    },
+    {
+      "default": 100,
+      "desc": "Minimum samples required before first prediction",
+      "id": "min_training_samples",
+      "max": 10000,
+      "min": 10,
+      "name": "Min Training Samples",
+      "type": "Integer"
+    },
+    {
+      "default": 1,
+      "desc": "How often to emit a prediction, anchored to the first output row. Integers are exact bar counts; elapsed durations such as 1W or 1M follow the actual timestamp index. Rows between emits are NULL on every output column; ffill densifies.",
+      "id": "predict_step",
+      "name": "Prediction Frequency",
+      "type": "Duration"
+    },
+    {
+      "default": 3,
+      "desc": "Number of hidden states (regimes)",
+      "id": "num_states",
+      "max": 10,
+      "min": 2,
+      "name": "Number of States",
+      "type": "Integer"
+    },
+    {
+      "default": 1e-10,
+      "desc": "Stops training when log-likelihood improvement < tolerance.",
+      "id": "tolerance",
+      "max": 0.001,
+      "min": 1e-15,
+      "name": "Convergence Tolerance",
+      "type": "Decimal"
+    },
+    {
+      "default": -1,
+      "desc": "HMM training seed. -1 draws a new seed for each run; a non-negative value repeats exactly.",
+      "id": "random_state",
+      "max": 2147483647,
+      "min": -1,
+      "name": "Random Seed",
+      "type": "Integer"
+    }
+  ],
+  "outputs": [
+    {
+      "desc": "Viterbi state decoded from the complete prediction block: all observations scored by one fitted model after its training window and before the next refit or the end of input, in 0..num_states-1. Later observations can change an earlier decoded state. State IDs remain arbitrary and can permute at every refit. predict_step masks output after smoothing; un-emitted observations remain in that block.",
+      "id": "smoothed_state",
+      "name": "Retrospectively Decoded State",
+      "optional": true,
+      "semantic": "Category",
+      "type": "Integer"
+    },
+    {
+      "desc": "Forward-backward probabilities P(S_t | all observations in the prediction block) as fractions in [0, 1], summing to 1 for each returned tuple; length = num_states. Later block observations can change an earlier probability. Using either output (.smoothed_state or .smoothed_state_probs) to drive execution emits a look-ahead warning while remaining executable.",
+      "id": "smoothed_state_probs",
+      "name": "Retrospectively Smoothed State Probabilities",
+      "semantic": "Percent",
+      "type": "NumericTuple"
+    }
+  ],
+  "package": "RegimeDetection",
+  "periodOptionIds": [
+    "window_size"
+  ],
+  "plotKind": "Null",
+  "semanticContracts": [
+    "RollingML"
+  ],
+  "tuple_output_specs": [
+    {
+      "id": "smoothed_state_probs",
+      "size": "num_states"
+    }
+  ]
+}

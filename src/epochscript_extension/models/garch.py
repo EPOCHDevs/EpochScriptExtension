@@ -17,7 +17,7 @@ from scipy.signal import lfilter, lfiltic
 
 from ..errors import ExecutionFailed
 from ..model import Fit, Inputs, Model, Options, Outputs, Rows
-from ..windows import check_walk_forward, walk_forward
+from ..windows import check_walk_forward, too_little_history, walk_forward
 
 RESTARTS = 3
 DEGREES_OF_FREEDOM = 8.0  # what the `distribution` option promises for studentt
@@ -70,11 +70,7 @@ class RollingGarch(Model):
         )  # fmt: skip
         columns = {name: np.full(max(0, len(returns) - window), np.nan) for name in names}
         if len(returns) < window:
-            warning = (
-                f"too little history: {len(returns)} rows where this model needs a window of {window}. "
-                "It produces no output here"
-            )
-            return Outputs(Rows.LAST, columns, warnings=[warning])
+            return Outputs(Rows.LAST, columns, warnings=[too_little_history(len(returns), window)])
 
         quantile = _quantile(options["distribution"])
         fits = walk_forward(len(returns), options)

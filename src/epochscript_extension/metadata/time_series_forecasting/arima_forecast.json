@@ -1,0 +1,156 @@
+{
+  "id": "arima_forecast",
+  "package": "TimeSeriesForecasting",
+  "kind": "transform",
+  "internalUse": false,
+  "modelCapabilities": [
+    "ObservedInference",
+    "ForecastCapable"
+  ],
+  "modelOutputUse": "ObservedCausal",
+  "modelArtifact": {
+    "consumes": "ARIMA",
+    "implementationId": "statsmodels.sarimax",
+    "implementationSchema": 1,
+    "payloadFormat": "statsmodels.sarimax.json.v1",
+    "outputSchemaVersion": 1,
+    "requiresReplayableSeed": false,
+    "compatibilityOptions": [
+      "d",
+      "p",
+      "q",
+      "with_constant"
+    ]
+  },
+  "forecastContract": {
+    "horizonOption": "horizon",
+    "horizonUnit": "InputObservations",
+    "originInput": "SLOT",
+    "origin": "ObservedInferenceOrigin",
+    "target": "OriginPlusHorizon",
+    "result": "PointForecastWithInterval",
+    "output": "forecast"
+  },
+  "name": "Forecast With Fitted ARIMA Model",
+  "desc": "Load the exact immutable ARIMA artifact, assimilate each observed row causally from its terminal training checkpoint, and emit the point forecast plus lower/upper interval at one exact positive input-observation horizon. Outputs remain indexed by observed origin; no future timestamp or cadence is invented.",
+  "category": "Statistical",
+  "isCrossSectional": false,
+  "plotKind": "Null",
+  "dataLengthPolicy": "All",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "inputs": [
+    {
+      "id": "SLOT",
+      "name": "Observed Series",
+      "type": "Decimal",
+      "desc": "Ordered finite observations defining each causal forecast origin.",
+      "semantic": "SameAsInput"
+    },
+    {
+      "id": "__model_artifact",
+      "name": "Compiler-owned Model Artifact Dependency",
+      "type": "String",
+      "optional": true,
+      "desc": "Internal same-DAG dependency inserted by the compiler. Authors bind only model_ref."
+    }
+  ],
+  "outputs": [
+    {
+      "id": "forecast",
+      "name": "Exact-horizon Point Forecast",
+      "type": "Decimal",
+      "desc": "Point forecast at origin plus the exact authored input-observation horizon, indexed by the observed origin row.",
+      "semantic": "SameAsInput"
+    },
+    {
+      "id": "forecast_lower",
+      "name": "Forecast Lower Bound",
+      "type": "Decimal",
+      "desc": "Lower two-sided normal prediction bound at the same exact horizon and origin."
+    },
+    {
+      "id": "forecast_upper",
+      "name": "Forecast Upper Bound",
+      "type": "Decimal",
+      "desc": "Upper two-sided normal prediction bound at the same exact horizon and origin."
+    }
+  ],
+  "options": [
+    {
+      "id": "model_ref",
+      "name": "Model Reference",
+      "type": "String",
+      "isRequired": true,
+      "desc": "Local fit name for a same-DAG producer or the exact fit_execution_id origin. For an explicitly saved Platform model, use its returned model_ref with model_manifest_sha256. Compilation pins the selected artifact; this operation never refits or saves a model."
+    },
+    {
+      "id": "fit_execution_id",
+      "name": "Fit Execution",
+      "type": "String",
+      "default": "",
+      "desc": "For an execution-owned fit, select its exact producing execution and use model_ref as its local fit name. Empty selects a same-DAG fit or an explicitly saved model. Never refits or falls back to another origin."
+    },
+    {
+      "id": "p",
+      "name": "AR Order (p)",
+      "type": "Integer",
+      "default": 1,
+      "min": 0,
+      "max": 5,
+      "desc": "Must match the selected immutable fit."
+    },
+    {
+      "id": "d",
+      "name": "Differencing Order (d)",
+      "type": "Integer",
+      "default": 0,
+      "min": 0,
+      "max": 2,
+      "desc": "Must match the selected immutable fit."
+    },
+    {
+      "id": "q",
+      "name": "MA Order (q)",
+      "type": "Integer",
+      "default": 1,
+      "min": 0,
+      "max": 5,
+      "desc": "Must match the selected immutable fit."
+    },
+    {
+      "id": "with_constant",
+      "name": "Include Constant",
+      "type": "Boolean",
+      "default": true,
+      "desc": "Must match the selected immutable fit's intercept/drift contract."
+    },
+    {
+      "id": "horizon",
+      "name": "Forecast Horizon",
+      "type": "Integer",
+      "isRequired": true,
+      "min": 1,
+      "max": 10000,
+      "desc": "Exact positive count of input observations from each observed origin to the target."
+    },
+    {
+      "id": "confidence_level",
+      "name": "Confidence Level",
+      "type": "Decimal",
+      "default": 0.95,
+      "min": 0.8,
+      "max": 0.99,
+      "desc": "Two-sided standard-normal confidence level for the prediction interval."
+    },
+    {
+      "id": "model_manifest_sha256",
+      "name": "Selected Saved Model Manifest",
+      "type": "String",
+      "default": "",
+      "desc": "Exact manifest_sha256 returned when selecting a Platform saved model. Use with its model_ref to pin immutable resource provenance. Cannot be combined with fit_execution_id; missing or changed state never falls back to a native name or refit."
+    }
+  ]
+}

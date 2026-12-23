@@ -1,0 +1,150 @@
+{
+  "id": "arima_forecast_from_fit",
+  "package": "TimeSeriesForecasting",
+  "kind": "transform",
+  "internalUse": false,
+  "modelCapabilities": [
+    "ForecastCapable"
+  ],
+  "modelOutputUse": "ObservedCausal",
+  "modelArtifact": {
+    "consumes": "ARIMA",
+    "implementationId": "statsmodels.sarimax",
+    "implementationSchema": 1,
+    "payloadFormat": "statsmodels.sarimax.json.v1",
+    "outputSchemaVersion": 1,
+    "requiresReplayableSeed": false,
+    "compatibilityOptions": [
+      "d",
+      "p",
+      "q",
+      "with_constant"
+    ]
+  },
+  "forecastContract": {
+    "horizonOption": "horizon",
+    "horizonUnit": "InputObservations",
+    "originInput": "__model_artifact",
+    "origin": "FitCheckpoint",
+    "target": "OriginPlusHorizon",
+    "result": "PointForecastWithInterval",
+    "output": "forecast"
+  },
+  "name": "Forecast From Fitted ARIMA Checkpoint",
+  "desc": "Load the immutable ARIMA artifact bound by model_ref and forecast directly from its terminal training checkpoint without assimilating new observations or replaying training rows. Each output is one Scalar. Horizon counts input observations after the verified fit_cutoff; no future date or cadence is fabricated.",
+  "category": "Statistical",
+  "isCrossSectional": false,
+  "plotKind": "Null",
+  "dataLengthPolicy": "All",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "inputs": [
+    {
+      "id": "__model_artifact",
+      "name": "Compiler-owned Model Artifact Dependency",
+      "type": "String",
+      "optional": true,
+      "desc": "Internal same-DAG dependency inserted by the compiler. Authors bind only model_ref."
+    }
+  ],
+  "outputs": [
+    {
+      "id": "forecast",
+      "name": "Exact-horizon Point Forecast",
+      "type": "Decimal",
+      "desc": "Exact-horizon Point Forecast at the exact horizon after the terminal fitted checkpoint, returned as a Scalar.",
+      "indexPolicy": "Scalar"
+    },
+    {
+      "id": "forecast_lower",
+      "name": "Forecast Lower Bound",
+      "type": "Decimal",
+      "desc": "Forecast Lower Bound at the exact horizon after the terminal fitted checkpoint, returned as a Scalar.",
+      "indexPolicy": "Scalar"
+    },
+    {
+      "id": "forecast_upper",
+      "name": "Forecast Upper Bound",
+      "type": "Decimal",
+      "desc": "Forecast Upper Bound at the exact horizon after the terminal fitted checkpoint, returned as a Scalar.",
+      "indexPolicy": "Scalar"
+    }
+  ],
+  "options": [
+    {
+      "id": "model_ref",
+      "name": "Model Reference",
+      "type": "String",
+      "isRequired": true,
+      "desc": "Local fit name for a same-DAG producer or the exact fit_execution_id origin. For an explicitly saved Platform model, use its returned model_ref with model_manifest_sha256. Compilation pins the selected artifact; this operation never refits or saves a model. The supplied p, d, q and with_constant must match the selected fit."
+    },
+    {
+      "id": "fit_execution_id",
+      "name": "Fit Execution",
+      "type": "String",
+      "default": "",
+      "desc": "For an execution-owned fit, select its exact producing execution and use model_ref as its local fit name. Empty selects a same-DAG fit or an explicitly saved model. Never refits or falls back to another origin."
+    },
+    {
+      "id": "p",
+      "name": "AR Order (p)",
+      "type": "Integer",
+      "default": 1,
+      "min": 0,
+      "max": 5,
+      "desc": "Autoregressive (AR) order."
+    },
+    {
+      "id": "d",
+      "name": "Differencing Order (d)",
+      "type": "Integer",
+      "default": 0,
+      "min": 0,
+      "max": 2,
+      "desc": "Differencing order."
+    },
+    {
+      "id": "q",
+      "name": "MA Order (q)",
+      "type": "Integer",
+      "default": 1,
+      "min": 0,
+      "max": 5,
+      "desc": "Moving-average (MA) order."
+    },
+    {
+      "id": "with_constant",
+      "name": "Include Constant",
+      "type": "Boolean",
+      "default": true,
+      "desc": "ARMA intercept setting; for d=1, the drift setting."
+    },
+    {
+      "id": "horizon",
+      "name": "Forecast Horizon",
+      "type": "Integer",
+      "isRequired": true,
+      "min": 1,
+      "max": 10000,
+      "desc": "Exact positive count of input observations after the terminal training checkpoint; the target is checkpoint + horizon. If training ends at t-1, horizon=2 targets t+1 and horizon=21 targets t+20; neither conditions on the observation at t."
+    },
+    {
+      "id": "confidence_level",
+      "name": "Confidence Level",
+      "type": "Decimal",
+      "default": 0.95,
+      "min": 0.8,
+      "max": 0.99,
+      "desc": "Two-sided standard-normal confidence level for the prediction interval."
+    },
+    {
+      "id": "model_manifest_sha256",
+      "name": "Selected Saved Model Manifest",
+      "type": "String",
+      "default": "",
+      "desc": "Exact manifest_sha256 returned when selecting a Platform saved model. Use with its model_ref to pin immutable resource provenance. Cannot be combined with fit_execution_id; missing or changed state never falls back to a native name or refit."
+    }
+  ]
+}

@@ -1,0 +1,198 @@
+{
+  "id": "rolling_arima",
+  "package": "TimeSeriesForecasting",
+  "kind": "transform",
+  "internalUse": false,
+  "semanticContracts": [
+    "RollingTimeSeries"
+  ],
+  "modelCapabilities": [
+    "FitCapable",
+    "ObservedInference",
+    "ForecastCapable"
+  ],
+  "modelOutputUse": "ObservedCausal",
+  "name": "Rolling ARIMA Forecast",
+  "desc": "Walk-forward ARIMA forecasting. Retrains model as window advances for adaptive forecasting in changing market conditions.",
+  "category": "Statistical",
+  "plotKind": "generic",
+  "dataLengthPolicy": "Rolling",
+  "periodOptionIds": [
+    "window_size"
+  ],
+  "isCrossSectional": false,
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "inputs": [
+    {
+      "id": "SLOT",
+      "name": "Series",
+      "type": "Decimal"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "forecast",
+      "name": "Forecast",
+      "type": "Decimal",
+      "desc": "Walk-forward point forecast. Within each refit block, the first h rows (h=`forecast_horizon`) carry the 1..h-step forecasts on their target rows, already aligned; do not shift them again. When step_size > h, later block rows repeat the h-step value; they are not new forecasts for their own row. With `full_horizon_only` enabled, it is published only on the exact h-th row of each block, and a final block shorter than h publishes none.",
+      "optional": true
+    },
+    {
+      "id": "forecast_lower",
+      "name": "Forecast Lower",
+      "type": "Decimal",
+      "desc": "Lower prediction bound on the same row and exact selector mask as `forecast`, using the exact two-sided standard-normal critical value for `confidence_level`.",
+      "optional": true
+    },
+    {
+      "id": "forecast_upper",
+      "name": "Forecast Upper",
+      "type": "Decimal",
+      "desc": "Upper prediction bound on the same row and exact selector mask as `forecast`, using the exact two-sided standard-normal critical value for `confidence_level`.",
+      "optional": true
+    },
+    {
+      "id": "fitted",
+      "name": "Fitted Value",
+      "type": "Decimal",
+      "desc": "Terminal in-sample fitted value from the training window, repeated across that refit's prediction block; it is not a separately fitted value for each prediction row.",
+      "optional": true
+    },
+    {
+      "id": "residual",
+      "name": "Residual",
+      "type": "Decimal",
+      "desc": "Terminal in-sample residual from the training window, repeated across that refit's prediction block; it is not actual-minus-forecast on the prediction row.",
+      "optional": true
+    },
+    {
+      "id": "phi_1",
+      "name": "AR(1) Coefficient",
+      "type": "Decimal",
+      "desc": "First fitted AR coefficient, or zero when p=0. Higher-order AR terms are not exposed here; phi_1 alone does not establish stationarity or an economic mean-reversion regime.",
+      "optional": true
+    },
+    {
+      "id": "aic",
+      "name": "AIC",
+      "type": "Decimal",
+      "desc": "Akaike Information Criterion of the training fit. Compare compatible models on the same response, transformation and sample; lower AIC alone is not evidence of a regime change.",
+      "optional": true
+    }
+  ],
+  "options": [
+    {
+      "id": "p",
+      "name": "AR Order (p)",
+      "type": "Integer",
+      "default": 1,
+      "min": 0,
+      "max": 5,
+      "desc": "Autoregressive order - number of lagged observations"
+    },
+    {
+      "id": "d",
+      "name": "Differencing Order (d)",
+      "type": "Integer",
+      "default": 0,
+      "min": 0,
+      "max": 2,
+      "desc": "Differencing order - number of times to difference for stationarity"
+    },
+    {
+      "id": "q",
+      "name": "MA Order (q)",
+      "type": "Integer",
+      "default": 1,
+      "min": 0,
+      "max": 5,
+      "desc": "Moving average order - number of lagged forecast errors"
+    },
+    {
+      "id": "with_constant",
+      "name": "Include Constant",
+      "type": "Boolean",
+      "default": true,
+      "desc": "Include the ARMA intercept; for d=1 this models drift in the differenced process"
+    },
+    {
+      "id": "max_iterations",
+      "name": "Max Iterations",
+      "type": "Integer",
+      "default": 500,
+      "min": 100,
+      "max": 5000,
+      "desc": "Maximum optimization iterations"
+    },
+    {
+      "id": "tolerance",
+      "name": "Convergence Tolerance",
+      "type": "Decimal",
+      "default": 1e-08,
+      "min": 1e-12,
+      "max": 0.0001,
+      "desc": "Convergence tolerance for optimization"
+    },
+    {
+      "id": "confidence_level",
+      "name": "Confidence Level",
+      "type": "Decimal",
+      "default": 0.95,
+      "min": 0.8,
+      "max": 0.99,
+      "desc": "Confidence level for prediction intervals. Every value in [0.8, 0.99] uses its exact two-sided standard-normal critical value."
+    },
+    {
+      "id": "window_size",
+      "name": "Window Size",
+      "type": "Integer",
+      "default": 252,
+      "min": 50,
+      "desc": "Training window in observations; 252 is a default row count, not an exact calendar year."
+    },
+    {
+      "id": "step_size",
+      "name": "Step Size",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 21,
+      "desc": "Rows to advance per retrain (must be >= forecast_horizon)"
+    },
+    {
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "MLWindowType",
+      "default": "Rolling",
+      "desc": "`Rolling` retrains ARIMA on a fixed-size sliding window; `Expanding` retrains on a window that grows from the initial training set."
+    },
+    {
+      "id": "forecast_horizon",
+      "name": "Forecast Horizon",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 21,
+      "desc": "Steps ahead to forecast"
+    },
+    {
+      "id": "full_horizon_only",
+      "name": "Full Horizon Only",
+      "type": "Boolean",
+      "default": false,
+      "desc": "When true, publish forecast, forecast_lower, and forecast_upper only on the exact realization row whose step from the refit origin equals forecast_horizon. A partial final block shorter than forecast_horizon publishes none of the prediction trio. Fit diagnostics retain their block semantics."
+    },
+    {
+      "id": "min_training_samples",
+      "name": "Min Training Samples",
+      "type": "Integer",
+      "default": 100,
+      "min": 30,
+      "max": 1000,
+      "desc": "Minimum usable observations for estimation; window_size must be at least this value."
+    }
+  ]
+}

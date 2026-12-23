@@ -1,0 +1,1 @@
+{"id": "probe_use", "modelArtifact": {"consumes": "PROBE", "implementationId": "probe.mean", "implementationSchema": 1, "payloadFormat": "probe.mean.json.v1"}, "outputs": [{"id": "result", "type": "Decimal"}], "options": []}

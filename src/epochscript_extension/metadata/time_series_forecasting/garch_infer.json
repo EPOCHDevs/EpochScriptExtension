@@ -1,0 +1,148 @@
+{
+  "id": "garch_infer",
+  "package": "TimeSeriesForecasting",
+  "implPaths": [
+    "packages/time_series_forecasting/impl/garch_artifact_transforms.h",
+    "packages/time_series_forecasting/impl/garch_artifact_transforms.cpp",
+    "packages/time_series_forecasting/impl/garch_artifact_codec.h"
+  ],
+  "kind": "transform",
+  "internalUse": false,
+  "modelCapabilities": [
+    "ObservedInference"
+  ],
+  "modelOutputUse": "ObservedCausal",
+  "modelArtifact": {
+    "consumes": "GARCH",
+    "implementationId": "arch.garch",
+    "implementationSchema": 1,
+    "payloadFormat": "arch.garch.json.v1",
+    "outputSchemaVersion": 1,
+    "requiresReplayableSeed": false,
+    "compatibilityOptions": [
+      "distribution",
+      "p",
+      "q"
+    ]
+  },
+  "name": "Infer With Fitted GARCH Model",
+  "desc": "Load the exact GARCH artifact bound by model_ref and continue its stationary p/q recurrence over observed returns. Outputs are dense causal observed-origin inference; compilation and runtime bind one immutable digest rather than mutable model state.",
+  "category": "Volatility",
+  "isCrossSectional": false,
+  "plotKind": "Null",
+  "dataLengthPolicy": "All",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "inputs": [
+    {
+      "id": "SLOT",
+      "name": "Observed Returns",
+      "type": "Decimal",
+      "desc": "Finite returns to assimilate from the artifact's terminal checkpoint.",
+      "semantic": "Return"
+    },
+    {
+      "id": "__model_artifact",
+      "name": "Compiler-owned Model Artifact Dependency",
+      "type": "String",
+      "optional": true,
+      "desc": "Internal same-DAG digest edge or compiler-resolved external digest. Authors bind only model_ref."
+    }
+  ],
+  "outputs": [
+    {
+      "id": "conditional_variance",
+      "name": "Conditional Variance",
+      "type": "Decimal",
+      "desc": "Conditional variance of each row's return under the immutable fit, computed from the artifact checkpoint and earlier input rows before that row's return is assimilated.",
+      "semantic": "Ratio"
+    },
+    {
+      "id": "volatility",
+      "name": "Conditional Volatility",
+      "type": "Decimal",
+      "desc": "Square root of conditional_variance.",
+      "semantic": "Ratio"
+    },
+    {
+      "id": "standardized_residual",
+      "name": "Standardized Residual",
+      "type": "Decimal",
+      "desc": "Observed return minus the immutable training mean, divided by that row's volatility."
+    },
+    {
+      "id": "persistence",
+      "name": "Persistence",
+      "type": "Decimal",
+      "desc": "Sum of all alpha and beta coefficients of the immutable fit; below one for the sealed stationary fit. Same value on every row."
+    },
+    {
+      "id": "log_likelihood",
+      "name": "Fit Log Likelihood",
+      "type": "Decimal",
+      "desc": "Digest-covered training log likelihood of the immutable fit. Same value on every row."
+    },
+    {
+      "id": "aic",
+      "name": "Fit AIC",
+      "type": "Decimal",
+      "desc": "Digest-covered Akaike information criterion of the immutable fit. Same value on every row."
+    },
+    {
+      "id": "bic",
+      "name": "Fit BIC",
+      "type": "Decimal",
+      "desc": "Digest-covered Bayesian information criterion of the immutable fit. Same value on every row."
+    }
+  ],
+  "options": [
+    {
+      "id": "model_ref",
+      "name": "Model Reference",
+      "type": "String",
+      "isRequired": true,
+      "desc": "Local fit name for a same-DAG producer or the exact fit_execution_id origin. For an explicitly saved Platform model, use its returned model_ref with model_manifest_sha256. Compilation pins the selected artifact; this operation never refits or saves a model. The authored p, q and distribution must exactly match the selected fit."
+    },
+    {
+      "id": "fit_execution_id",
+      "name": "Fit Execution",
+      "type": "String",
+      "default": "",
+      "desc": "For an execution-owned fit, select its exact producing execution and use model_ref as its local fit name. Empty selects a same-DAG fit or an explicitly saved model. Never refits or falls back to another origin."
+    },
+    {
+      "id": "p",
+      "name": "ARCH Order",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 5,
+      "desc": "Number of lagged squared-residual (ARCH) terms in the fitted variance recurrence."
+    },
+    {
+      "id": "q",
+      "name": "GARCH Order",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 5,
+      "desc": "Number of lagged conditional-variance (GARCH) terms in the fitted variance recurrence."
+    },
+    {
+      "id": "distribution",
+      "name": "Fit Distribution",
+      "select": "DistributionType",
+      "default": "normal",
+      "desc": "Likelihood distribution of the selected fit."
+    },
+    {
+      "id": "model_manifest_sha256",
+      "name": "Selected Saved Model Manifest",
+      "type": "String",
+      "default": "",
+      "desc": "Exact manifest_sha256 returned when selecting a Platform saved model. Use with its model_ref to pin immutable resource provenance. Cannot be combined with fit_execution_id; missing or changed state never falls back to a native name or refit."
+    }
+  ]
+}

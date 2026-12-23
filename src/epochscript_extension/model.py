@@ -31,6 +31,7 @@ class Rows(str, enum.Enum):
 class Inputs:
     table: pa.Table
     slots: Mapping[str, Sequence[str]]  # slot id -> its columns in `table`, in authored order
+    saved: Mapping[str, Any] | None = None  # the fitted state, for a transform that uses a saved model
 
     @property
     def num_rows(self) -> int:
@@ -51,6 +52,15 @@ class Outputs:
     columns: Mapping[str, np.ndarray | pa.Array]  # output id -> values; NaN means missing
 
 
+@dataclasses.dataclass(frozen=True)
+class Fit:
+    """What a transform that saves a model returns, in place of Outputs."""
+
+    state: Mapping[str, Any]  # plain JSON values: everything another study needs to use the fit
+    method: str  # how the library fitted it, for the model's record
+    restarts: int = 0  # how many random starting points were tried after the first
+
+
 class Model(abc.ABC):
     id: str
 
@@ -58,4 +68,4 @@ class Model(abc.ABC):
         """Raise OptionsRefused for options the metadata alone cannot rule out."""
 
     @abc.abstractmethod
-    def execute(self, inputs: Inputs, options: Options) -> Outputs: ...
+    def execute(self, inputs: Inputs, options: Options) -> Outputs | Fit: ...

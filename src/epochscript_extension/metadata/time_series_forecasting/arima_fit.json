@@ -91,7 +91,7 @@
       "default": 500,
       "min": 100,
       "max": 5000,
-      "desc": "Maximum deterministic SLSQP iterations."
+      "desc": "Maximum optimizer iterations."
     },
     {
       "id": "tolerance",
@@ -118,7 +118,7 @@
       "isRequired": true,
       "min": 0,
       "max": 2147483647,
-      "desc": "Explicit node-local base seed for deterministic SLSQP restarts; retained as authored fit evidence when an analytical zero-coefficient fit needs no restart."
+      "desc": "Explicit node-local base seed for deterministic optimizer restarts; retained as authored fit evidence when an analytical zero-coefficient fit needs no restart."
     }
   ]
 }

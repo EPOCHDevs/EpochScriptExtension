@@ -1,0 +1,72 @@
+{
+  "category": "ML",
+  "dataLengthPolicy": "All",
+  "desc": "Fit principal axes once on every supplied row and project each row onto them, producing component scores, not loading vectors. Mean-centres without scaling; use an explicitly chosen scaling method for mixed-unit features. Deterministic. Uses hindsight: every output row depends on the whole sample, including later rows. Use it to describe a period. For trading, or for what was known at the time, use the causal operation. The compiler warns when this output drives a strategy executor, and the study still runs. Nothing is saved. Fed from SQL rows, its scores are a new row grid: declare them as their own relation with `index_of(...)` before returning to SQL, never in the relation of the rows they came from.",
+  "id": "pca_full_sample",
+  "inputs": [
+    {
+      "desc": "Numeric feature columns to decompose.",
+      "id": "SLOT",
+      "name": "Features",
+      "semantic": "SameAsInput",
+      "type": "NumericTuple"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": false,
+  "kind": "transform",
+  "modelCapabilities": [
+    "FitCapable",
+    "RetrospectiveSmoothing"
+  ],
+  "modelOutputUse": "RetrospectiveOnly",
+  "name": "Whole-Sample PCA",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 3,
+      "desc": "Number of principal components to extract. Cannot exceed the number of SLOT feature columns; a larger value fails the run with an error.",
+      "id": "n_components",
+      "max": 20,
+      "min": 1,
+      "name": "Number of Components",
+      "type": "Integer"
+    },
+    {
+      "default": 100,
+      "desc": "Fewest usable rows the single fit needs. A row is usable when every feature is finite. With fewer, the operation produces no output and a run warning.",
+      "id": "min_training_samples",
+      "max": 1000000,
+      "min": 10,
+      "name": "Minimum Rows",
+      "type": "Integer"
+    }
+  ],
+  "outputs": [
+    {
+      "desc": "Top-n_components projections of each row onto the axes fitted on the whole sample.",
+      "id": "components",
+      "name": "Principal Components",
+      "semantic": "Unspecified",
+      "type": "NumericTuple"
+    },
+    {
+      "desc": "Cumulative fitted variance fraction in 0..1: retained-component eigenvalues divided by total eigenvalues; 0 if the fitted total is not positive. The same fraction is emitted on every fitted output row.",
+      "id": "explained_variance_ratio",
+      "name": "Cumulative Explained Variance",
+      "semantic": "Percent",
+      "type": "Decimal"
+    }
+  ],
+  "package": "DimensionalityReduction",
+  "plotKind": "Null",
+  "tuple_output_specs": [
+    {
+      "id": "components",
+      "size": "n_components"
+    }
+  ]
+}

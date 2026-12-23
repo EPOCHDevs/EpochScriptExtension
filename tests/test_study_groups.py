@@ -1,7 +1,9 @@
 """Model work counts against the study that asked for it. Uses the kernel's own control groups.
 
-Needs a user session that hands out control groups (systemd). Skipped where there is none, such as
-in most containers.
+Needs a user session that hands out control groups (systemd), and pytest must run inside it.
+Skipped elsewhere, such as in most containers. To start pytest inside one:
+
+    systemd-run --user --scope python -m pytest
 """
 
 from __future__ import annotations
@@ -49,10 +51,25 @@ def studies():
         (folder / "holder").mkdir()
         (folder / "holder/cgroup.procs").write_text(str(holder.pid))
         (folder / "cgroup.subtree_control").write_text("+memory")
+        if not _can_move_a_process_to(folder / "holder"):
+            pytest.skip("pytest runs outside the user session: systemd-run --user --scope python -m pytest")
         yield folder
     finally:
         holder.kill()
         holder.wait()
+
+
+def _can_move_a_process_to(group: Path) -> bool:
+    """The kernel refuses when only an administrator owns the group that holds both places."""
+    process = subprocess.Popen(["sleep", "30"])
+    try:
+        (group / "cgroup.procs").write_text(str(process.pid))
+        return True
+    except PermissionError:
+        return False
+    finally:
+        process.kill()
+        process.wait()
 
 
 def _group_of(holder: subprocess.Popen) -> Path | None:

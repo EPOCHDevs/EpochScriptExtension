@@ -53,6 +53,9 @@ python -m pip install --editable '.[test]'
 python -m pytest
 ```
 
+The control group tests need systemd, and are skipped when pytest runs outside a user session.
+`systemd-run --user --scope python -m pytest` starts it inside one.
+
 The tests cover this package's own code: options, windows, missing rows, output names and types, and
 how workers end. They do not recheck a library's numbers. That is the library maintainers' job.
 

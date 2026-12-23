@@ -1,0 +1,85 @@
+{
+  "category": "ML",
+  "dataLengthPolicy": "All",
+  "desc": "Run DBSCAN once over every supplied row and report the label the clustering gave each row: a cluster, or noise. Cluster numbers keep one meaning across the whole output. Uses hindsight: every output row depends on the whole sample, including later rows. Use it to describe a period. For trading, or for what was known at the time, use the causal operation. The compiler warns when this output drives a strategy executor, and the study still runs. Nothing is saved.",
+  "id": "dbscan_full_sample",
+  "inputs": [
+    {
+      "desc": "Numeric feature columns used for density-based clustering.",
+      "id": "SLOT",
+      "name": "Features",
+      "semantic": "SameAsInput",
+      "type": "NumericTuple"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": false,
+  "kind": "transform",
+  "modelCapabilities": [
+    "FitCapable",
+    "RetrospectiveSmoothing"
+  ],
+  "modelOutputUse": "RetrospectiveOnly",
+  "name": "Whole-Sample DBSCAN Clustering",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 0.5,
+      "desc": "Euclidean neighbourhood radius. Its meaning depends on feature units, scaling and dimensionality; 0.5 is a default, not a calibrated threshold.",
+      "id": "epsilon",
+      "max": 10,
+      "min": 0.001,
+      "name": "Epsilon (Neighborhood Radius)",
+      "type": "Decimal"
+    },
+    {
+      "default": 5,
+      "desc": "Minimum neighbourhood count used to identify density clusters during training.",
+      "id": "min_points",
+      "max": 100,
+      "min": 2,
+      "name": "Min Points",
+      "type": "Integer"
+    },
+    {
+      "default": 100,
+      "desc": "Fewest usable rows the single fit needs. A row is usable when every feature is finite. With fewer, the operation produces no output and a run warning.",
+      "id": "min_training_samples",
+      "max": 1000000,
+      "min": 10,
+      "name": "Minimum Rows",
+      "type": "Integer"
+    }
+  ],
+  "outputs": [
+    {
+      "desc": "The clustering's label for the row: -1 = noise, 0+ = cluster index. A cluster number keeps one meaning on every row of this output.",
+      "id": "cluster_label",
+      "name": "Cluster Label",
+      "optional": true,
+      "semantic": "Category",
+      "type": "Integer"
+    },
+    {
+      "desc": "True when the clustering labelled the row as noise (cluster_label == -1).",
+      "id": "is_anomaly",
+      "name": "Is Anomaly",
+      "optional": true,
+      "semantic": "Category",
+      "type": "Boolean"
+    },
+    {
+      "desc": "Number of clusters the fit found, excluding noise. The same on every row.",
+      "id": "cluster_count",
+      "name": "Cluster Count",
+      "optional": true,
+      "semantic": "Count",
+      "type": "Integer"
+    }
+  ],
+  "package": "RegimeDetection",
+  "plotKind": "Null"
+}

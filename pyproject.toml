@@ -14,6 +14,7 @@ dependencies = [
     "arch>=7.2,<9",
     "numpy>=1.26",
     "pyarrow>=21",
+    "scikit-learn>=1.5,<2",
     "scipy>=1.11",
     "statsmodels>=0.15,<0.16",
 ]

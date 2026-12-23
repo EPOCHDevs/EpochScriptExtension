@@ -1,0 +1,82 @@
+{
+  "category": "ML",
+  "dataLengthPolicy": "All",
+  "desc": "Cluster every supplied row with one K-Means fit and label each row with its nearest centre. Cluster numbers keep one meaning across the whole output. Uses hindsight: every output row depends on the whole sample, including later rows. Use it to describe a period. For trading, or for what was known at the time, use the causal operation. The compiler warns when this output drives a strategy executor, and the study still runs. Nothing is saved.",
+  "id": "kmeans_full_sample",
+  "inputs": [
+    {
+      "desc": "Numeric feature columns used for clustering.",
+      "id": "SLOT",
+      "name": "Features",
+      "semantic": "SameAsInput",
+      "type": "NumericTuple"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": false,
+  "kind": "transform",
+  "modelCapabilities": [
+    "FitCapable",
+    "RetrospectiveSmoothing"
+  ],
+  "modelOutputUse": "RetrospectiveOnly",
+  "name": "Whole-Sample K-Means Clustering",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 3,
+      "desc": "Number of clusters (K)",
+      "id": "num_clusters",
+      "max": 10,
+      "min": 2,
+      "name": "Number of Clusters",
+      "type": "Integer"
+    },
+    {
+      "default": 20,
+      "desc": "Maximum Lloyd iterations for the fit. A fit stops sooner when its centres have settled.",
+      "id": "max_iterations",
+      "max": 10000,
+      "min": 1,
+      "name": "Max Iterations",
+      "type": "Integer"
+    },
+    {
+      "default": 100,
+      "desc": "Minimum usable rows for the single fit. A row is usable when every feature is finite; other rows are not fitted and get no output row. The fit needs at least max(min_training_samples, 2 × num_clusters) usable rows. With fewer, the operation produces no output and a run warning.",
+      "id": "min_training_samples",
+      "max": 1000000,
+      "min": 10,
+      "name": "Minimum Rows",
+      "type": "Integer"
+    }
+  ],
+  "outputs": [
+    {
+      "desc": "Index of the nearest fitted centre, 0..num_clusters-1. A cluster number keeps one meaning on every row of this output. Numbers are arbitrary between separate fits.",
+      "id": "cluster_label",
+      "name": "Cluster Label",
+      "optional": true,
+      "semantic": "Category",
+      "type": "Integer"
+    },
+    {
+      "desc": "Euclidean distance from the row to each of exactly num_clusters fitted centres. A fit that cannot populate every requested cluster fails.",
+      "id": "cluster_dists",
+      "name": "Distances to Clusters",
+      "semantic": "Unspecified",
+      "type": "NumericTuple"
+    }
+  ],
+  "package": "RegimeDetection",
+  "plotKind": "Null",
+  "tuple_output_specs": [
+    {
+      "id": "cluster_dists",
+      "size": "num_clusters"
+    }
+  ]
+}

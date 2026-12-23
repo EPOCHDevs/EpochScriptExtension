@@ -1,0 +1,117 @@
+{
+  "category": "ML",
+  "dataLengthPolicy": "Rolling",
+  "desc": "K-Means clustering with rolling/expanding window training. Retrains centroids as new data arrives for adaptive regime detection.",
+  "id": "kmeans",
+  "inputs": [
+    {
+      "desc": "Numeric feature columns used for clustering.",
+      "id": "SLOT",
+      "name": "Features",
+      "semantic": "SameAsInput",
+      "type": "NumericTuple"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": false,
+  "kind": "transform",
+  "modelCapabilities": [
+    "FitCapable",
+    "ObservedInference"
+  ],
+  "modelOutputUse": "ObservedCausal",
+  "name": "K-Means Clustering",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 252,
+      "desc": "Size of training window (for rolling) or minimum window (for expanding)",
+      "id": "window_size",
+      "min": 20,
+      "name": "Window Size",
+      "type": "Integer"
+    },
+    {
+      "default": 21,
+      "desc": "How often to refit the model. Integers are exact bar counts; elapsed durations such as 1W or 1M follow the actual timestamp index. Default 21 bars.",
+      "id": "refit_every",
+      "name": "Refit Cadence",
+      "type": "Duration"
+    },
+    {
+      "default": "Rolling",
+      "desc": "`rolling` uses a fixed-size training window that slides forward; `expanding` grows the training window from start.",
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "MLWindowType"
+    },
+    {
+      "default": 100,
+      "desc": "Minimum samples required before first prediction",
+      "id": "min_training_samples",
+      "max": 10000,
+      "min": 10,
+      "name": "Min Training Samples",
+      "type": "Integer"
+    },
+    {
+      "default": 1,
+      "desc": "How often to emit a prediction, anchored to the first output row. Integers are exact bar counts; elapsed durations such as 1W or 1M follow the actual timestamp index. Rows between emits are NULL on every output column; ffill densifies.",
+      "id": "predict_step",
+      "name": "Prediction Frequency",
+      "type": "Duration"
+    },
+    {
+      "default": 3,
+      "desc": "Number of clusters (K). Each fit needs at least 2 usable rows per cluster.",
+      "id": "num_clusters",
+      "max": 10,
+      "min": 2,
+      "name": "Number of Clusters",
+      "type": "Integer"
+    },
+    {
+      "default": 20,
+      "desc": "Maximum Lloyd iterations per refit. A fit stops sooner when its centres have settled.",
+      "id": "max_iterations",
+      "max": 10000,
+      "min": 1,
+      "name": "Max Iterations",
+      "type": "Integer"
+    }
+  ],
+  "outputs": [
+    {
+      "desc": "Assigned cluster index (0..num_clusters-1). IDs are arbitrary/unordered — the solver re-numbers regimes every retrain, so the id has no magnitude or cross-window meaning (gate on a feature observable, not on the id). Bars not emitted under predict_step are NULL (not -1); ffill densifies.",
+      "id": "cluster_label",
+      "name": "Cluster Label",
+      "optional": true,
+      "semantic": "Category",
+      "type": "Integer"
+    },
+    {
+      "desc": "Euclidean distance from the sample to each of exactly num_clusters centroids. A fit that cannot populate all requested clusters fails; the whole tuple is NULL only on bars not emitted under predict_step.",
+      "id": "cluster_dists",
+      "name": "Distances to Clusters",
+      "semantic": "Unspecified",
+      "type": "NumericTuple"
+    }
+  ],
+  "package": "RegimeDetection",
+  "periodOptionIds": [
+    "window_size"
+  ],
+  "plotKind": "Null",
+  "semanticContracts": [
+    "RollingML"
+  ],
+  "tuple_output_specs": [
+    {
+      "id": "cluster_dists",
+      "size": "num_clusters"
+    }
+  ]
+}

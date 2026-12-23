@@ -6,6 +6,8 @@ import math
 from collections.abc import Mapping
 from typing import Any
 
+import numpy as np
+
 from .errors import BadRequest, OptionsRefused
 
 
@@ -56,4 +58,21 @@ def _value(transform: str, option: Mapping[str, Any], value: Any) -> Any:
             raise BadRequest(f"{transform}: option '{name}' must be text, got {value!r}")
         return value
 
+    if kind == "Duration":
+        return _duration(transform, name, value)
+
     raise BadRequest(f"{transform}: option '{name}' has a type this package cannot read: {kind}")
+
+
+def _duration(transform: str, name: str, value: Any) -> int | np.timedelta64:
+    """A number of rows, or a length of time."""
+    if isinstance(value, Mapping) and len(value) == 1:
+        (unit, amount), *_ = value.items()
+        whole = not isinstance(amount, bool) and isinstance(amount, (int, float)) and amount == int(amount)
+        if unit in ("rows", "nanoseconds") and whole:
+            if amount <= 0:
+                raise OptionsRefused(f"{transform}: {name} must be more than zero, got {amount} {unit}")
+            return int(amount) if unit == "rows" else np.timedelta64(int(amount), "ns")
+    raise BadRequest(
+        f"{transform}: option '{name}' must be a whole number of rows or nanoseconds, got {value!r}"
+    )

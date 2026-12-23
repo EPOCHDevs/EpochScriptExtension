@@ -44,7 +44,8 @@ The answer is `{"accepted": true}`, or the error `options_refused`.
 
 The caller sends **every** option the metadata declares, defaults included. A missing or an unknown
 option is `bad_request`: it means the two sides hold different metadata, and the server does not
-guess. Whole numbers may be sent as `100` or `100.0`.
+guess. Whole numbers may be sent as `100` or `100.0`. A `Duration` is `{"rows": 21}` or
+`{"nanoseconds": 604800000000000}`.
 
 ### `POST /v1/execute`
 
@@ -59,7 +60,9 @@ guess. Whole numbers may be sent as `100` or `100.0`.
 ```
 
 * `inputs` maps each input slot to its columns in the input file, in the order the author wrote
-  them. A slot that takes several values has several columns.
+  them. A slot that takes several values has several columns, or one tuple column.
+* `times` names the input column with the time of each row. The caller sends it when a `Duration`
+  option is a length of time. The rows are in time order and no two have the same time.
 * Both paths are absolute and inside the exchange directory. The caller chooses them, creates the
   folder, and deletes both files afterwards.
 
@@ -93,6 +96,7 @@ The server never returns an index and never invents one.
 | `Boolean` | `bool` |
 | `String` | `utf8` |
 | `Timestamp` | `timestamp[ns, UTC]` |
+| `NumericTuple` | `struct` of `float64` fields `$0`, `$1`, and so on |
 
 A transform whose metadata declares any other output type cannot be served by version 1.
 

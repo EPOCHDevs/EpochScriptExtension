@@ -24,6 +24,7 @@ class Rows(str, enum.Enum):
     """Whose rows the outputs have. The engine attaches the index; a model never returns one."""
 
     INPUT = "input"  # one output row for each input row, in the same order
+    LAST = "last"  # the last input rows, as many as the columns have
     SCALAR = "scalar"  # exactly one row, with no position in time
 
 
@@ -50,6 +51,7 @@ class Inputs:
 class Outputs:
     rows: Rows
     columns: Mapping[str, np.ndarray | pa.Array]  # output id -> values; NaN means missing
+    warnings: Sequence[str] = ()  # shown to the author; the study goes on
 
 
 @dataclasses.dataclass(frozen=True)

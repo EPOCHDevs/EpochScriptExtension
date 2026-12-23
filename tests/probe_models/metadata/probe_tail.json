@@ -1,0 +1,1 @@
+{"id": "probe_tail", "inputs": [{"id": "SLOT", "type": "Decimal"}], "outputs": [{"id": "result", "type": "Decimal"}], "options": []}

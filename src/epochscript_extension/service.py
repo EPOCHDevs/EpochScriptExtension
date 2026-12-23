@@ -112,6 +112,7 @@ class Service:
         return {
             "rows": outputs.rows.value,
             "num_rows": table.num_rows,
+            "warnings": list(outputs.warnings),
             "model_seconds": elapsed,
         }
 
@@ -168,6 +169,8 @@ def _declared_table(metadata: Mapping[str, Any], outputs: Outputs, input_rows: i
             f"{name}: returned {sorted(outputs.columns)}, but its metadata declares {sorted(declared)}"
         )
     expected = input_rows if outputs.rows is Rows.INPUT else 1
+    if outputs.rows is Rows.LAST:
+        expected = min(input_rows, *(len(values) for values in outputs.columns.values()))
     arrays = []
     for output, kind in declared.items():
         if kind not in ARROW_TYPES:

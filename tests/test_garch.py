@@ -13,7 +13,7 @@ from running_server import Server
 
 from epochscript_extension.errors import ExecutionFailed
 from epochscript_extension.model import Inputs, Rows
-from epochscript_extension.models.garch import GarchFit, GarchForecast, GarchForecastFromFit, GarchInfer, _fit
+from epochscript_extension.models.garch import GarchFit, GarchForecast, GarchForecastFromFit, GarchInfer, RollingGarch, _fit
 
 FIT = {
     "model_ref": "vol", "p": 2, "q": 1, "distribution": "normal", "max_iterations": 500,
@@ -110,7 +110,7 @@ def test_a_fit_does_not_depend_on_the_unit_of_the_returns():
 
 def test_student_t_keeps_the_declared_degrees_of_freedom():
     rows = returns()  # normal shocks: left free, the estimate would be far above eight
-    result, _ = _fit((rows - rows.mean()) / rows.std(), FIT | {"distribution": "studentt"})
+    result, _ = _fit("test", (rows - rows.mean()) / rows.std(), FIT | {"distribution": "studentt"}, seed=7)
     assert np.asarray(result.params)[-1] == 8
 
 
@@ -133,6 +133,52 @@ def test_a_fit_that_cannot_be_used_is_refused(rows, options, message):
     with pytest.raises(ExecutionFailed) as error:
         GarchFit().execute(inputs(rows), FIT | options)
     assert message in str(error.value)
+
+
+ROLLING = {
+    "p": 1, "q": 1, "distribution": "normal", "max_iterations": 500, "tolerance": 1e-8, "window_size": 150,
+    "step_size": 4, "window_type": "Rolling", "forecast_horizon": 3, "min_training_samples": 100,
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("distribution", ["normal", "studentt"])
+def test_each_block_of_rows_gets_the_fit_of_the_rows_before_it(distribution):
+    rows, options = returns(160), ROLLING | {"distribution": distribution}
+    result = RollingGarch().execute(inputs(rows), options)
+    assert result.rows is Rows.LAST and not result.warnings
+    assert {len(column) for column in result.columns.values()} == {10}
+
+    for block, training in ((slice(0, 4), slice(0, 150)), (slice(8, 10), slice(8, 158))):
+        saved = GarchFit().execute(inputs(rows[training]), options | {"random_state": 0}).state
+        ahead = GarchForecastFromFit().execute(inputs([], saved), {"horizon": 3}).columns
+        volatility = ahead["forecast_volatility"][0]
+        # From the metadata: the quantiles of the distribution the fit assumes.
+        q95, q99 = (1.645, 2.326) if distribution == "normal" else (1.610, 2.508)
+        for name, value in {
+            "conditional_variance": saved["variances"][0],
+            "volatility": math.sqrt(saved["variances"][0]),
+            "forecast_variance": ahead["forecast_variance"][0],
+            "forecast_volatility": volatility,
+            "persistence": saved["alpha"][0] + saved["beta"][0],
+            "var_95": q95 * volatility,
+            "var_99": q99 * volatility,
+        }.items():
+            assert result.columns[name][block] == pytest.approx(value, rel=1e-3), name
+
+
+def test_too_little_history_gives_no_rows_and_says_so():
+    result = RollingGarch().execute(inputs(returns(149)), ROLLING)
+    assert result.rows is Rows.LAST
+    assert {len(column) for column in result.columns.values()} == {0}
+    assert result.warnings == [
+        "too little history: 149 rows where this model needs a window of 150. It produces no output here"
+    ]
+
+
+def test_a_window_that_cannot_be_fitted_is_named():
+    rows = np.concatenate([returns(150), np.zeros(160)])
+    with pytest.raises(ExecutionFailed, match=r"rolling_garch: window \d+ of 40: the returns never change"):
+        RollingGarch().execute(inputs(rows), ROLLING)
 
 
 def test_the_server_fits_in_one_call_and_uses_the_fit_in_later_ones(tmp_path):

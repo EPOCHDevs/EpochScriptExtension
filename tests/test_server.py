@@ -119,6 +119,14 @@ def test_a_model_that_fails_is_reported_by_name(server, transform, message):
     assert connection.call("GET", "/v1/metadata")[0] == 200
 
 
+def test_an_answer_can_cover_the_last_rows_and_carry_a_warning(server):
+    folder = server.folder("call", [1.0, 2.0, 3.0, 4.0, 5.0])
+    status, body = server.connect().call("POST", "/v1/execute", execute_request("probe_tail", folder, {}))
+    assert (status, body["rows"], body["num_rows"]) == (200, "last", 3)
+    assert body["warnings"] == ["two rows trained"]
+    assert read_table(folder / "output.arrow")["result"].to_pylist() == [3.0, 4.0, 5.0]
+
+
 def test_connections_compute_at_the_same_time(server):
     """A call that never ends must not hold up another study."""
     spinning = server.connect()

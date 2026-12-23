@@ -61,8 +61,8 @@ guess. Whole numbers may be sent as `100` or `100.0`. A `Duration` is `{"rows": 
 
 * `inputs` maps each input slot to its columns in the input file, in the order the author wrote
   them. A slot that takes several values has several columns, or one tuple column.
-* `times` names the input column with the time of each row. The caller sends it for a transform that
-  declares a `Duration` option. The rows are in time order and no two have the same time.
+* `times` names the input column with the time of each row. The caller sends it when a `Duration`
+  option is a length of time. The rows are in time order and no two have the same time.
 * Both paths are absolute and inside the exchange directory. The caller chooses them, creates the
   folder, and deletes both files afterwards.
 

@@ -1,0 +1,47 @@
+{
+  "category": "Statistical",
+  "crossSectionalOf": "beta",
+  "dataLengthPolicy": "All",
+  "desc": "At each timestamp, computes the OLS slope of asset returns on market returns across the cross-section: β = cov(asset, market) / var(market). The CS analog of the time-series `beta` transform (which uses the same formula over a moving window for a single asset).",
+  "id": "cs_beta",
+  "inputs": [
+    {
+      "id": "asset_returns",
+      "name": "Asset Returns",
+      "type": "Decimal"
+    },
+    {
+      "id": "market_returns",
+      "name": "Market Returns",
+      "type": "Decimal"
+    }
+  ],
+  "internalUse": true,
+  "isCrossSectional": true,
+  "kind": "transform",
+  "name": "Cross-Sectional Beta",
+  "nullPolicy": {
+    "input": "Allow",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 3,
+      "desc": "Minimum valid (asset, market) pairs required at a timestamp; rows below this threshold emit null. Also gates the numerically-degenerate case where var(market) ≈ 0 (slope undefined).",
+      "id": "min_obs",
+      "max": 10000,
+      "min": 2,
+      "name": "Minimum Observations",
+      "type": "Integer"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "result",
+      "name": "Beta",
+      "type": "Decimal"
+    }
+  ],
+  "plotKind": "generic",
+  "scopeRule": "CrossSectionalReduce"
+}

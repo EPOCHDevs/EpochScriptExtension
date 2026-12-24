@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 
 import numpy as np
 
 from .errors import BadRequest, ExecutionFailed, OptionsRefused
-from .model import Inputs, Options
+from .model import Inputs, Options, Rows
 
 
 def windows(values: np.ndarray, options: Options) -> Iterator[tuple[int, np.ndarray]]:
@@ -38,7 +38,7 @@ def complete_windows(rows: np.ndarray, options: Options) -> Iterator[tuple[int, 
     """
     complete = np.isfinite(rows).all(axis=1)
     width = options["window"]
-    floor = options["min_periods"] or width
+    floor = options.get("min_periods") or width
 
     if options["window_type"] == "Full":
         if complete.sum() >= floor:
@@ -51,13 +51,22 @@ def complete_windows(rows: np.ndarray, options: Options) -> Iterator[tuple[int, 
             yield last, rows[first : last + 1][complete[first : last + 1]]
 
 
-def check_test_window(transform: str, options: Options) -> None:
-    """The shared rules of the transforms that test each window."""
+def empty(
+    length: int, options: Options, shapes: Mapping[str, tuple[int, ...]]
+) -> tuple[Rows, dict[str, np.ndarray]]:
+    """Whose rows the outputs of either have, and the outputs themselves with every value missing."""
+    rows = Rows.SCALAR if options["window_type"] == "Full" else Rows.INPUT
+    length = 1 if rows is Rows.SCALAR else length
+    return rows, {name: np.full((length, *shape), np.nan) for name, shape in shapes.items()}
+
+
+def check_window(transform: str, options: Options) -> None:
+    """The shared rules of the transforms that compute something from each window."""
     if options["window_type"] not in ("Rolling", "Expanding", "Full"):
         raise OptionsRefused(
             f"{transform}: window_type must be Rolling, Expanding or Full, got '{options['window_type']}'"
         )
-    floor = options["min_periods"]
+    floor = options.get("min_periods", 0)
     if floor and options["window_type"] != "Rolling":
         raise OptionsRefused(f"{transform}: min_periods is supported only with window_type=Rolling")
     if floor > options["window"]:

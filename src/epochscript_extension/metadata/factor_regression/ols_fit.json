@@ -1,0 +1,81 @@
+{
+  "category": "Statistical",
+  "dataLengthPolicy": "All",
+  "desc": "Fit once with a joint finite training sample and retain exact coefficients plus the training-target-mean baseline. Inputs must be temporal Series; project ordinal SQL fields with series(timestamp, value). The fit is execution-owned and stays out of Space until explicit Save. training_source_coordinate records authored source-coordinate evidence; it does not prove arbitrary SQL information availability.",
+  "id": "ols_fit",
+  "inputs": [
+    {
+      "desc": "Ordered numerical predictor fields, on one exact declared input rail.",
+      "id": "SLOT",
+      "name": "Ordered Predictors",
+      "semantic": "SameAsInput",
+      "type": "NumericTuple"
+    },
+    {
+      "desc": "Target on the exact joint training row rail. It is separate from prediction features.",
+      "id": "target",
+      "name": "Training Target",
+      "semantic": "SameAsInput",
+      "type": "Decimal"
+    },
+    {
+      "desc": "Required authored source-coordinate evidence for each eligible training row. For forward labels, supply their actual future source-coordinate companion. A Timestamp here is not an engine-verified publication instant or proof of arbitrary SQL read timing.",
+      "id": "training_source_coordinate",
+      "name": "Declared Training Source Coordinate",
+      "type": "Timestamp"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": false,
+  "kind": "transform",
+  "modelArtifact": {
+    "compatibilityOptions": [
+      "fit_intercept"
+    ],
+    "deterministicSolver": "statsmodels.ols.pinv.v1",
+    "implementationId": "statsmodels.ols",
+    "implementationSchema": 1,
+    "outputSchemaVersion": 1,
+    "payloadFormat": "statsmodels.ols.json.v1",
+    "produces": "OLS",
+    "requiresReplayableSeed": false,
+    "supervisedCoordinateInput": "training_source_coordinate",
+    "supervisedTargetInput": "target"
+  },
+  "modelCapabilities": [
+    "FitCapable"
+  ],
+  "name": "Fit Reusable Ordinary Least Squares",
+  "nullPolicy": {
+    "input": "Allow",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "desc": "Execution-local fit name for producing a fit. For consumers, selects a same-DAG fit, an exact fit_execution_id origin, or an explicitly saved immutable model. This is not permission to save.",
+      "id": "model_ref",
+      "isRequired": true,
+      "name": "Fit Reference",
+      "type": "String"
+    },
+    {
+      "default": true,
+      "desc": "Whether the fitted regression includes an intercept. Consumers must match the exact fit.",
+      "id": "fit_intercept",
+      "name": "Include Intercept",
+      "type": "Boolean"
+    }
+  ],
+  "outputs": [
+    {
+      "desc": "Exact immutable coefficients, baseline, training recipe/row evidence and producer provenance.",
+      "id": "fit_digest",
+      "indexPolicy": "Scalar",
+      "name": "Immutable Fit Digest",
+      "semantic": "Category",
+      "type": "String"
+    }
+  ],
+  "package": "FactorRegression",
+  "plotKind": "Null"
+}

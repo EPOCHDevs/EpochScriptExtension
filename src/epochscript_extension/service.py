@@ -186,7 +186,12 @@ def _declared_table(metadata: Mapping[str, Any], outputs: Outputs, input_rows: i
             raise ExecutionFailed(
                 f"{name}: output '{output}' has {len(values)} rows, expected {expected}"
             )
-        arrays.append(_tuple(values) if kind == "NumericTuple" else _array(values, ARROW_TYPES[kind]))
+        if kind == "NumericTuple":
+            arrays.append(_tuple(values))
+        elif metadata.get("isCrossSectional") and np.ndim(values) == 2:
+            arrays.append(_list(values, ARROW_TYPES[kind]))
+        else:
+            arrays.append(_array(values, ARROW_TYPES[kind]))
     return pa.table(arrays, names=list(declared))
 
 
@@ -196,6 +201,11 @@ def _tuple(values: np.ndarray) -> pa.Array:
     names = [f"${number}" for number in range(len(places))]
     missing = pa.array(np.isnan(values).all(axis=1))
     return pa.StructArray.from_arrays(places, names, mask=missing)
+
+
+def _list(values: np.ndarray, kind: pa.DataType) -> pa.Array:
+    """One column that holds a value for each asset in each row."""
+    return pa.FixedSizeListArray.from_arrays(_array(values.reshape(-1), kind), values.shape[1])
 
 
 def _array(values: np.ndarray | pa.Array, kind: pa.DataType) -> pa.Array:

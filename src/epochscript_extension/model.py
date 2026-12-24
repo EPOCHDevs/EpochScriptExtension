@@ -1,7 +1,10 @@
 """What a model implements: `check` its options and `execute` on one table.
 
-A model never sees graph names, asset names or whether it is cross-sectional. It gets the
-input columns by slot id and returns the output columns by output id, as its metadata names them.
+A model never sees graph names or asset names. It gets the input columns by slot id and returns the
+output columns by output id, as its metadata names them.
+
+A cross-sectional model gets all assets in one call. Each input has a second axis for the assets, in
+the same order everywhere, and so has each output with a value for each asset.
 """
 
 from __future__ import annotations
@@ -48,7 +51,7 @@ class Inputs:
         return _numbers(self.table.column(columns[0]))
 
     def features(self, slot: str) -> np.ndarray:
-        """The slot's columns side by side, one row for each input row. A tuple is several columns."""
+        """The slot's columns side by side, on a last axis. A tuple is several columns."""
         columns = []
         for name in self.slots.get(slot, ()):
             column = self.table.column(name)
@@ -58,17 +61,22 @@ class Inputs:
                 columns.append(_numbers(column))
         if not columns:
             raise BadRequest(f"slot '{slot}' needs at least one column")
-        return np.column_stack(columns)
+        return np.stack(columns, axis=-1)
 
 
 def _numbers(column: pa.Array | pa.ChunkedArray) -> np.ndarray:
+    if pa.types.is_fixed_size_list(column.type):  # one number for each asset
+        if column.null_count:
+            raise BadRequest("a column of lists must have a list in every row")
+        return _numbers(column.combine_chunks().flatten()).reshape(-1, column.type.list_size)
     return column.cast(pa.float64()).to_numpy(zero_copy_only=False).astype(np.float64, copy=False)
 
 
 @dataclasses.dataclass(frozen=True)
 class Outputs:
     rows: Rows
-    # Output id -> values. NaN means missing. A tuple output has a second axis for its places.
+    # Output id -> values. NaN means missing. A tuple output has a second axis for its places, and an
+    # output with a value for each asset has one for the assets.
     columns: Mapping[str, np.ndarray | pa.Array]
     warnings: Sequence[str] = ()  # shown to the author; the study goes on
 

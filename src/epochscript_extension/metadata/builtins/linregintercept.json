@@ -1,0 +1,36 @@
+{
+  "category": "Statistical",
+  "dataLengthPolicy": "Rolling",
+  "id": "linregintercept",
+  "inputs": [
+    {
+      "id": "SLOT",
+      "type": "Decimal"
+    }
+  ],
+  "internalUse": true,
+  "kind": "transform",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 14,
+      "id": "period",
+      "isRequired": false,
+      "min": 1,
+      "type": "Integer"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "result",
+      "type": "Decimal"
+    }
+  ],
+  "periodOptionIds": [
+    "period"
+  ],
+  "plotKind": "line_overlay"
+}

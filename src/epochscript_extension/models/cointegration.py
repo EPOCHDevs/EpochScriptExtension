@@ -15,8 +15,8 @@ from statsmodels.tsa.stattools import adfuller, coint
 from statsmodels.tsa.vector_ar.vecm import coint_johansen
 
 from ..errors import ExecutionFailed, OptionsRefused
-from ..model import Inputs, Model, Options, Outputs, Rows
-from ..windows import check_test_window, complete_windows, windows
+from ..model import Inputs, Model, Options, Outputs
+from ..windows import check_window, complete_windows, empty, windows
 
 # Epoch's name -> (statsmodels' name, how many deterministic terms it adds)
 DETERMINISTIC = {"nc": ("n", 0), "c": ("c", 1), "ct": ("ct", 2)}
@@ -35,13 +35,13 @@ class Adf(Model):
                 f"adf: deterministic must be one of {', '.join(DETERMINISTIC)}, "
                 f"got '{options['deterministic']}'"
             )
-        check_test_window(self.id, options)
+        check_window(self.id, options)
         _level(self.id, options)
 
     def execute(self, inputs: Inputs, options: Options) -> Outputs:
         values = inputs.numbers("SLOT")
         shapes = dict.fromkeys(("adf_stat", "p_value", *CRITICAL, "is_stationary"), ())
-        rows, columns = _empty(len(values), options, shapes)
+        rows, columns = empty(len(values), options, shapes)
         regression, terms = DETERMINISTIC[options["deterministic"]]
         lags, level = options["adf_lag"], _level(self.id, options)
         for row, sample in windows(values, options):
@@ -64,7 +64,7 @@ class EngleGranger(Model):
     id = "engle_granger"
 
     def check(self, options: Options) -> None:
-        check_test_window(self.id, options)
+        check_window(self.id, options)
         _level(self.id, options)
 
     def execute(self, inputs: Inputs, options: Options) -> Outputs:
@@ -73,7 +73,7 @@ class EngleGranger(Model):
         shapes = dict.fromkeys(
             (*regression, "adf_stat", "p_value", *CRITICAL, "is_cointegrated"), ()
         )
-        rows, columns = _empty(len(pairs), options, shapes)
+        rows, columns = empty(len(pairs), options, shapes)
         lags, level = options["adf_lag"], _level(self.id, options)
         for row, sample in complete_windows(pairs, options):
             y, x = sample.T
@@ -96,7 +96,7 @@ class Johansen(Model):
     id = "johansen"
 
     def check(self, options: Options) -> None:
-        check_test_window(self.id, options)
+        check_window(self.id, options)
         _level(self.id, options)
 
     def execute(self, inputs: Inputs, options: Options) -> Outputs:
@@ -108,7 +108,7 @@ class Johansen(Model):
             )
         tuples = ("trace_stats", "max_stats", "eigvals", "betas", "trace_crit", "max_crit")
         shapes = {"rank": (), **dict.fromkeys(tuples, (count,)), "spread": ()}
-        rows, columns = _empty(len(series), options, shapes)
+        rows, columns = empty(len(series), options, shapes)
         level = JOHANSEN_LEVELS.index(_level(self.id, options))
         # With fewer rows an eigenvalue is always 1, and its statistic infinite.
         fewest = lags + (lags + 1) * count + 1
@@ -138,12 +138,6 @@ class Johansen(Model):
             for name, value in found.items():
                 columns[name][row] = value
         return Outputs(rows, columns)
-
-
-def _empty(length: int, options: Options, shapes: dict[str, tuple[int, ...]]) -> tuple[Rows, dict]:
-    rows = Rows.SCALAR if options["window_type"] == "Full" else Rows.INPUT
-    length = 1 if rows is Rows.SCALAR else length
-    return rows, {name: np.full((length, *shape), np.nan) for name, shape in shapes.items()}
 
 
 def _report(columns, row, statistic, p_value, critical, level, flag) -> None:

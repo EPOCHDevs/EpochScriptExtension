@@ -1,0 +1,68 @@
+{
+  "category": "Statistical",
+  "crossSectionalOf": "linear_fit",
+  "dataLengthPolicy": "All",
+  "desc": "Internal lowering target for `linear_fit(..., cross_sectional=True)`. Per-bar OLS across the cross-section; emits slope/intercept/r_squared as per-bar scalars and a real per-asset residual (y - yhat); fitted stays NaN (trivially recoverable as slope*x+intercept).",
+  "id": "cs_linear_fit",
+  "inputs": [
+    {
+      "id": "x",
+      "name": "Regressor (X)",
+      "type": "Decimal"
+    },
+    {
+      "id": "y",
+      "name": "Response (Y)",
+      "type": "Decimal"
+    }
+  ],
+  "internalUse": true,
+  "isCrossSectional": true,
+  "kind": "transform",
+  "name": "Cross-Sectional Linear Fit",
+  "nullPolicy": {
+    "input": "Allow",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 3,
+      "desc": "Minimum valid (x, y) pairs required at a timestamp; rows below this threshold emit null for the fitted outputs.",
+      "id": "min_obs",
+      "max": 10000,
+      "min": 2,
+      "name": "Minimum Observations",
+      "type": "Integer"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "slope",
+      "name": "Slope (β)",
+      "type": "Decimal"
+    },
+    {
+      "id": "intercept",
+      "name": "Intercept (α)",
+      "type": "Decimal"
+    },
+    {
+      "id": "fitted",
+      "name": "Fitted (ŷ)",
+      "type": "Decimal"
+    },
+    {
+      "id": "residual",
+      "name": "Residual (y − ŷ)",
+      "scope": "PerAsset",
+      "type": "Decimal"
+    },
+    {
+      "id": "r_squared",
+      "name": "R-Squared",
+      "type": "Decimal"
+    }
+  ],
+  "plotKind": "generic",
+  "scopeRule": "CrossSectionalReduce"
+}

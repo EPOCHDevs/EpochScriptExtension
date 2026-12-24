@@ -100,6 +100,17 @@ The server never returns an index and never invents one.
 
 A transform whose metadata declares any other output type cannot be served by version 1.
 
+### All assets at once
+
+A transform whose metadata has `isCrossSectional` gets every asset in one call. Each input column is
+then a `fixed_size_list` of `float64`: one list for each row, one place in it for each asset. The
+assets are in the same order in every column, and their names are not sent. An asset without a value
+is a null inside the list. The list itself is never null. A slot that takes several values has one
+such column for each.
+
+An output with a value for each asset comes back the same way, in the same order. Any other output
+has one value for each row, as above.
+
 ## Saved models
 
 A transform whose metadata has `modelArtifact.produces` fits a model and saves it. One with
@@ -114,6 +125,10 @@ more path in the request.
 Sending either path to a transform that does not declare it is `bad_request`, and so is leaving it
 out. The rules for `input_path` apply to both. `held_out` is `true` when every input row is after the
 last row the model was fitted on.
+
+A fit on a target, whose metadata has `supervisedTargetInput`, gets only rows where the target and
+every predictor have a value. The engine picks them and keeps a record of them, so it does not send
+the input that `supervisedCoordinateInput` names.
 
 The answer to a fit has no `rows`:
 
@@ -182,5 +197,4 @@ calls answer it.
 
 ## Not covered by version 1
 
-* Cross-sectional transforms. Their table layout is not decided yet.
 * Progress messages during a long call.

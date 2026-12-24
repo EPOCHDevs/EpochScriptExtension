@@ -115,6 +115,11 @@ def check_moves(transform: str, variances: np.ndarray, decision: Decision, asset
         )
 
 
+def check_cap(transform: str, count: int, cap: float) -> None:
+    if cap * count < 1:
+        raise ExecutionFailed(f"{transform}: no portfolio of {count} assets meets max_weight={cap}")
+
+
 def _anything_goes(options: Options) -> bool:
     return (
         options["max_weight"] == 1

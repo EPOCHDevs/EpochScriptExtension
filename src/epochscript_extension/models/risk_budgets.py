@@ -8,7 +8,7 @@ import riskfolio
 
 from ..errors import ExecutionFailed
 from ..model import Inputs, Model, Options, Outputs
-from ..portfolio import Decision, allocate, check_moves, check_rebalancing, given_values, observed
+from ..portfolio import Decision, allocate, check_cap, check_moves, check_rebalancing, given_values, observed
 
 OUTPUTS = ("weight", "risk_contribution")
 
@@ -58,8 +58,7 @@ def _weights(
 ) -> np.ndarray:
     weights, held = np.zeros(len(budget)), budget > 0  # without a budget for risk, an asset is not held
     count = held.sum()
-    if cap * count < 1:
-        raise ExecutionFailed(f"{transform}: no portfolio of {count} assets meets max_weight={cap}")
+    check_cap(transform, count, cap)
     # A share of risk is the same in any unit. In units of its own volatility, no asset is much larger than
     # another, which a solver needs. `size` turns the answer back into weights.
     volatility = returns[:, held].std(axis=0)

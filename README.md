@@ -28,7 +28,7 @@ acceptable, and asks for a result. [docs/contract.md](docs/contract.md) describe
 | `dbscan`, `dbscan_full_sample` | scikit-learn `DBSCAN` |
 | `pca`, `pca_full_sample` | scikit-learn `PCA` |
 | `min_variance`, `min_semivariance`, `min_cvar`, `max_sharpe`, `max_diversification` | cvxpy, solved by Clarabel |
-| `risk_parity`, `risk_budgeting`, `hrp`, `herc` | Riskfolio-Lib |
+| `risk_parity`, `risk_budgeting`, `hrp`, `herc`, `max_growth` | Riskfolio-Lib |
 | `black_litterman` | PyPortfolioOpt `BlackLittermanModel`, then cvxpy |
 | `ml_zscore`, `ml_zscore_full_sample` | scikit-learn `StandardScaler` |
 | `ml_minmax`, `ml_minmax_full_sample` | scikit-learn `MinMaxScaler` |

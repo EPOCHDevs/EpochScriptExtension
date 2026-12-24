@@ -1,0 +1,74 @@
+{
+  "category": "Portfolio",
+  "dataLengthPolicy": "Rolling",
+  "desc": "Kelly weights for several assets: the long-only portfolio, rebalanced on every row, whose account would have grown fastest over the prior window. Maximizes the mean of log(1 + portfolio return) exactly. Weights always sum to one, also when every asset lost. For half-Kelly, hold half of each weight and the rest in cash. It looks at the assets' past returns, not at a strategy's own trades.",
+  "id": "max_growth",
+  "inputs": [
+    {
+      "desc": "One column per asset; simple returns, not logarithmic ones.",
+      "id": "returns",
+      "name": "Asset Returns",
+      "semantic": "Return",
+      "type": "Decimal"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": true,
+  "kind": "transform",
+  "name": "Maximum Growth (Kelly)",
+  "nullPolicy": {
+    "input": "Allow",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 252,
+      "desc": "Rows of returns each decision looks at. The weights follow each asset's mean return, which short windows estimate badly: prefer a year or more.",
+      "id": "lookback",
+      "min": 20,
+      "name": "Lookback Period",
+      "type": "Integer"
+    },
+    {
+      "default": 21,
+      "desc": "Rows between two decisions. The weights stay the same in between.",
+      "id": "step_size",
+      "max": 252,
+      "min": 1,
+      "name": "Rebalance Frequency",
+      "type": "Integer"
+    },
+    {
+      "default": "Rolling",
+      "desc": "Rolling looks at the last `lookback` rows, Expanding at all rows so far. Full is refused.",
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "WindowType"
+    },
+    {
+      "default": 1.0,
+      "desc": "The most one asset can have. Without a cap, one or two assets often get everything. The run fails if the assets cannot reach a sum of one under it.",
+      "id": "max_weight",
+      "max": 1.0,
+      "min": 0.01,
+      "name": "Maximum Weight",
+      "type": "Decimal"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "weight",
+      "name": "Weight",
+      "semantic": "Percent",
+      "type": "Decimal"
+    }
+  ],
+  "package": "PortfolioAllocation",
+  "periodOptionIds": [
+    "lookback"
+  ],
+  "semanticContracts": [
+    "RollingPortfolio"
+  ],
+  "windowPresentation": "FullUnsupported"
+}

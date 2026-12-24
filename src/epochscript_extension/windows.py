@@ -91,10 +91,10 @@ def check_training_window(transform: str, options: Options) -> None:
         raise OptionsRefused(
             f"{transform}: window_type must be Rolling or Expanding, got '{options['window_type']}'"
         )
-    if options["window_size"] < options["min_training_samples"]:
+    fewest = options.get("min_training_samples", 0)
+    if options["window_size"] < fewest:
         raise OptionsRefused(
-            f"{transform}: window_size ({options['window_size']}) must be at least "
-            f"min_training_samples ({options['min_training_samples']})"
+            f"{transform}: window_size ({options['window_size']}) must be at least min_training_samples ({fewest})"
         )
 
 

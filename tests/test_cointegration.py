@@ -8,7 +8,7 @@ import pytest
 
 from epochscript_extension.errors import ExecutionFailed, OptionsRefused
 from epochscript_extension.model import Inputs, Rows
-from epochscript_extension.models.cointegration import EngleGranger, Johansen
+from epochscript_extension.models.cointegration import EngleGranger, Johansen, Kpss
 
 NAN = np.nan
 RANDOM = np.random.default_rng(3)
@@ -151,3 +151,39 @@ def test_options_the_metadata_cannot_rule_out(model, options, changed, message):
     model().check(options)
     with pytest.raises(OptionsRefused, match=f"{model.id}: .*{message}"):
         model().check(options | changed)
+
+
+KPSS = WINDOW | {"lags": 0, "deterministic": "c"}
+
+
+def kpss(values, **options):
+    table = pa.table({"SLOT": pa.array(values, pa.float64())})
+    return Kpss().execute(Inputs(table, {"SLOT": ["SLOT"]}), KPSS | options)
+
+
+def test_kpss_waits_for_present_values_and_passes_over_flat_windows():
+    gap = WALK.copy()
+    gap[45] = NAN
+    assert rows_with_a_test(kpss(gap), "kpss_stat") == [*range(39, 45), *range(46, 60)]
+    flat = np.concatenate([np.ones(45), WALK[45:]])
+    assert rows_with_a_test(kpss(flat), "kpss_stat") == list(range(45, 60))
+    whole = kpss(WALK, window_type="Full")
+    assert whole.rows is Rows.SCALAR
+    assert rows_with_a_test(whole, "kpss_stat") == [0]
+
+
+@pytest.mark.parametrize(("level", "name"), [(0.01, "1pct"), (0.05, "5pct"), (0.10, "10pct")])
+def test_kpss_is_stationary_when_the_statistic_is_below_the_level(level, name):
+    columns = kpss(WALK, significance=level, window=20).columns
+    rows = np.isfinite(columns["kpss_stat"])
+    below = columns["kpss_stat"][rows] < columns[f"critical_{name}"][rows]
+    assert set(below) == {True, False}
+    assert columns["is_stationary"][rows].tolist() == below.tolist()
+
+
+def test_kpss_options():
+    with pytest.raises(OptionsRefused, match="deterministic must be c or ct, got 'nc'"):
+        Kpss().check(KPSS | {"deterministic": "nc"})
+    chosen, given = kpss(WALK).columns["kpss_stat"][-1], kpss(WALK, lags=1).columns["kpss_stat"][-1]
+    assert chosen != given
+    assert not np.isfinite(kpss(WALK[:40], lags=40).columns["kpss_stat"]).any()  # too many lags for the window

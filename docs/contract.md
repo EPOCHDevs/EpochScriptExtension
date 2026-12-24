@@ -32,6 +32,26 @@ another. Calls that should run at the same time need a connection each.
 
 A transform whose libraries are not installed is not in the list, and calling it is `unknown_transform`.
 
+#### How an engine learns a new transform
+
+The engine was built with its own copy of the metadata of the transforms it knew then. It can learn any
+other transform when it starts, from this answer saved to a file:
+
+* `EPOCH_MODEL_METADATA` is the path of the file, and `EPOCH_MODEL_METADATA_SHA256` the SHA-256 of its bytes.
+  Set both or neither. An engine that finds another hash, or another contract version, does not start.
+* For an id the engine was built with, it keeps its own copy and ignores the one in the file.
+* An id that another engine transform already uses stops the start.
+* The engine reads the rest with its own rules, and one transform it cannot read stops the start. `package`
+  must be a package name the engine has, and `select` one of its option lists. The files in
+  `src/epochscript_extension/metadata/` show names that work. A new package name or option list needs a
+  change in the engine first.
+* A transform with a `window_type` option of the list `WindowType` also says what `Full` gives, in
+  `windowPresentation`: `FullScalar` (one value), `RowPreserving` (one value on every row) or
+  `FullUnsupported` (the transform refuses it). The engine does not start without it.
+
+Save a new file after every change of this package or its libraries. The file names their versions, so its
+hash changes with them.
+
 ### `POST /v1/check`
 
 Asks whether a transform accepts these options. The compiler calls it, so an author sees the

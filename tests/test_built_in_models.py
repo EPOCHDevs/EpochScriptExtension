@@ -17,7 +17,7 @@ REGISTRY = Registry()
 
 # What an author has to choose. Every other option is at its default.
 CHOICES = {"model_ref": "saved", "random_state": 7, "horizon": 5, "min_training_samples": 100, "n_components": 1,
-           "window": 100}  # fmt: skip
+           "window": 100, "window_size": 200}  # fmt: skip
 
 
 def call(service, folder, transform, values, **extra):

@@ -10,8 +10,8 @@ import warnings
 
 import numpy as np
 from statsmodels.regression.linear_model import OLS
-from statsmodels.tools.sm_exceptions import CollinearityWarning
-from statsmodels.tsa.stattools import adfuller, coint
+from statsmodels.tools.sm_exceptions import CollinearityWarning, InterpolationWarning
+from statsmodels.tsa.stattools import adfuller, coint, kpss
 from statsmodels.tsa.vector_ar.vecm import coint_johansen
 
 from ..errors import ExecutionFailed, OptionsRefused
@@ -55,6 +55,40 @@ class Adf(Model):
                 continue
             critical = [test.critical_values[f"{value:.0%}"] for value in CRITICAL.values()]
             _report(columns, row, test.statistic, test.pvalue, critical, level, "is_stationary")
+        return Outputs(rows, columns)
+
+
+class Kpss(Model):
+    """`kpss`. Its null hypothesis is the opposite of adf's: the series is stationary."""
+
+    id = "kpss"
+
+    def check(self, options: Options) -> None:
+        if options["deterministic"] not in ("c", "ct"):
+            raise OptionsRefused(f"kpss: deterministic must be c or ct, got '{options['deterministic']}'")
+        check_window(self.id, options)
+        _level(self.id, options)
+
+    def execute(self, inputs: Inputs, options: Options) -> Outputs:
+        values = inputs.numbers("SLOT")
+        shapes = dict.fromkeys(("kpss_stat", "p_value", *CRITICAL, "is_stationary"), ())
+        rows, columns = empty(len(values), options, shapes)
+        level = _level(self.id, options)
+        for row, sample in windows(values, options):
+            if not np.isfinite(sample).all() or sample.max() == sample.min() or options["lags"] >= len(sample):
+                continue
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", InterpolationWarning)  # the metadata says where p ends
+                test = kpss(
+                    sample, options["deterministic"], nlags=options["lags"] or "auto", result_object=True
+                )
+            if not math.isfinite(test.statistic):
+                continue
+            columns["kpss_stat"][row], columns["p_value"][row] = test.statistic, test.pvalue
+            for name, value in CRITICAL.items():
+                columns[name][row] = threshold = test.critical_values[f"{value:.0%}"]
+                if value == level:
+                    columns["is_stationary"][row] = float(test.statistic < threshold)
         return Outputs(rows, columns)
 
 

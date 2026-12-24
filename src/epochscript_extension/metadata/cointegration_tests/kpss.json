@@ -1,0 +1,108 @@
+{
+  "id": "kpss",
+  "package": "CointegrationTests",
+  "kind": "transform",
+  "internalUse": false,
+  "name": "KPSS Test",
+  "desc": "Rolling KPSS test for stationarity. Its null hypothesis is that the series is stationary, the opposite of adf, so the two are read together: adf rejects and kpss does not when a series is stationary. The p-value comes from a table that ends at 0.01 and 0.10, and is cut off there.",
+  "dataLengthPolicy": "All",
+  "periodOptionIds": [
+    "window"
+  ],
+  "category": "Statistical",
+  "isCrossSectional": false,
+  "nullPolicy": {
+    "input": "Allow",
+    "output": "Allow"
+  },
+  "inputs": [
+    {
+      "id": "SLOT",
+      "name": "Time Series",
+      "type": "Decimal"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "kpss_stat",
+      "name": "KPSS Statistic",
+      "type": "Decimal"
+    },
+    {
+      "id": "p_value",
+      "name": "P-Value",
+      "type": "Decimal"
+    },
+    {
+      "id": "critical_1pct",
+      "name": "1% Critical Value",
+      "type": "Decimal"
+    },
+    {
+      "id": "critical_5pct",
+      "name": "5% Critical Value",
+      "type": "Decimal"
+    },
+    {
+      "id": "critical_10pct",
+      "name": "10% Critical Value",
+      "type": "Decimal"
+    },
+    {
+      "id": "is_stationary",
+      "name": "Is Stationary (0 or 1)",
+      "type": "Integer",
+      "desc": "1 when the test does not reject stationarity at `significance`. That is weaker evidence than adf rejecting a unit root."
+    }
+  ],
+  "options": [
+    {
+      "id": "window",
+      "name": "Window Size",
+      "type": "Integer",
+      "default": 100,
+      "min": 20,
+      "desc": "In Rolling mode, use the last `window` present values. In Expanding mode, the number of present values before the first test; the sample then grows. In Full mode, the fewest present values for the one test."
+    },
+    {
+      "id": "min_periods",
+      "name": "Minimum Valid Observations",
+      "type": "Integer",
+      "default": 0,
+      "min": 0,
+      "desc": "Rolling only. The default 0 waits for `window` present values; a value from 1 to `window` tests a partly filled window. Expanding and Full accept only 0."
+    },
+    {
+      "id": "lags",
+      "name": "Lags",
+      "type": "Integer",
+      "default": 0,
+      "min": 0,
+      "max": 50,
+      "desc": "Lags in the long-run variance estimate. The default 0 lets the test choose them from each window."
+    },
+    {
+      "id": "significance",
+      "name": "Significance Level",
+      "type": "Decimal",
+      "default": 0.05,
+      "min": 0.01,
+      "max": 0.1,
+      "desc": "Level for is_stationary: 0.01, 0.05 or 0.10."
+    },
+    {
+      "id": "deterministic",
+      "name": "Deterministic Terms",
+      "select": "ADFDeterministic",
+      "default": "c",
+      "desc": "`c` tests stationarity around a constant, `ct` around a linear trend. The test has no form without a constant, so `nc` is refused."
+    },
+    {
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "WindowType",
+      "default": "Rolling",
+      "desc": "Rolling tests a moving sample, Expanding a growing one. Full tests the complete input once and returns one Scalar per output."
+    }
+  ]
+}

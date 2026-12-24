@@ -1,0 +1,145 @@
+{
+  "id": "rolling_gjr_garch",
+  "package": "TimeSeriesForecasting",
+  "kind": "transform",
+  "internalUse": false,
+  "semanticContracts": [
+    "RollingTimeSeries"
+  ],
+  "modelCapabilities": [
+    "FitCapable",
+    "ObservedInference",
+    "ForecastCapable"
+  ],
+  "modelOutputUse": "ObservedCausal",
+  "name": "Rolling GJR-GARCH Volatility",
+  "desc": "Walk-forward volatility forecast by a GJR-GARCH model, in which falls can raise variance more than rises of the same size. Use it for equity returns, where rolling_garch treats both alike. Each fit subtracts the mean of its own training returns.",
+  "category": "Volatility",
+  "plotKind": "generic",
+  "dataLengthPolicy": "Rolling",
+  "periodOptionIds": [
+    "window_size"
+  ],
+  "isCrossSectional": false,
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "inputs": [
+    {
+      "id": "SLOT",
+      "name": "Returns",
+      "type": "Decimal"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "forecast_variance",
+      "name": "Forecast Variance",
+      "type": "Decimal",
+      "desc": "Variance expected for this row, from the returns before it. Compare it with the same row's return, without a lag.",
+      "optional": true
+    },
+    {
+      "id": "forecast_volatility",
+      "name": "Forecast Volatility",
+      "type": "Decimal",
+      "desc": "Square root of forecast_variance, in the units of the returns. Not annualized.",
+      "optional": true
+    },
+    {
+      "id": "var_95",
+      "name": "VaR 95%",
+      "type": "Decimal",
+      "desc": "Loss that this row's return exceeds with 5% probability under the fitted distribution, as a positive number. The mean return is not added back.",
+      "optional": true
+    },
+    {
+      "id": "var_99",
+      "name": "VaR 99%",
+      "type": "Decimal",
+      "desc": "The same with 1% probability.",
+      "optional": true
+    },
+    {
+      "id": "asymmetry",
+      "name": "Asymmetry",
+      "type": "Decimal",
+      "desc": "Sum of the extra coefficients on falls. Above zero, a fall raises variance more than a rise of the same size.",
+      "optional": true
+    },
+    {
+      "id": "persistence",
+      "name": "Persistence",
+      "type": "Decimal",
+      "desc": "Sum of the shock and variance coefficients, with half of the asymmetry. Near one, a change in variance fades slowly.",
+      "optional": true
+    },
+    {
+      "id": "degrees_of_freedom",
+      "name": "Degrees of Freedom",
+      "type": "Decimal",
+      "desc": "Estimated in each fit with distribution=studentt; low values mean fat tails. Missing with distribution=normal.",
+      "optional": true
+    }
+  ],
+  "options": [
+    {
+      "id": "p",
+      "name": "Shock Lags (p)",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 5,
+      "desc": "Number of past shocks counted by size."
+    },
+    {
+      "id": "o",
+      "name": "Asymmetry Lags (o)",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 5,
+      "desc": "Number of past shocks counted by direction."
+    },
+    {
+      "id": "q",
+      "name": "Variance Lags (q)",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 5,
+      "desc": "Number of past variances."
+    },
+    {
+      "id": "distribution",
+      "name": "Error Distribution",
+      "select": "DistributionType",
+      "default": "normal",
+      "desc": "Distribution of the shocks: normal, or studentt with its degrees of freedom estimated in each fit."
+    },
+    {
+      "id": "window_size",
+      "name": "Window Size",
+      "type": "Integer",
+      "default": 500,
+      "min": 100,
+      "desc": "Rows each fit is trained on. The first output row comes after them."
+    },
+    {
+      "id": "step_size",
+      "name": "Step Size",
+      "type": "Integer",
+      "default": 21,
+      "min": 1,
+      "desc": "Rows between two fits. Between them the parameters stay fixed, and each row's forecast still uses every row before it."
+    },
+    {
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "MLWindowType",
+      "default": "Rolling",
+      "desc": "`Rolling` trains on the last `window_size` rows; `Expanding` trains on all rows so far."
+    }
+  ]
+}

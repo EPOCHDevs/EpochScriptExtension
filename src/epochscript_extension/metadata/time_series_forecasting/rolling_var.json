@@ -1,0 +1,98 @@
+{
+  "id": "rolling_var",
+  "package": "TimeSeriesForecasting",
+  "kind": "transform",
+  "internalUse": false,
+  "semanticContracts": [
+    "RollingTimeSeries"
+  ],
+  "modelCapabilities": [
+    "FitCapable",
+    "ObservedInference",
+    "ForecastCapable"
+  ],
+  "modelOutputUse": "ObservedCausal",
+  "name": "Rolling Vector Autoregression",
+  "desc": "Walk-forward forecast of 2–10 series, each from the recent past of all of them, by a vector autoregression with a constant. Give it stationary series, such as returns or changes. Rows where any series is missing are left out.",
+  "category": "Statistical",
+  "plotKind": "generic",
+  "dataLengthPolicy": "Rolling",
+  "periodOptionIds": [
+    "window_size"
+  ],
+  "isCrossSectional": false,
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "inputs": [
+    {
+      "id": "SLOT",
+      "name": "Series",
+      "type": "NumericTuple"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "forecast",
+      "name": "Forecast",
+      "type": "NumericTuple",
+      "desc": "Value expected for each series on this row, from the rows before it, in the order of the inputs."
+    },
+    {
+      "id": "forecast_error",
+      "name": "Forecast Error",
+      "type": "NumericTuple",
+      "desc": "This row's value less its forecast, in the order of the inputs."
+    },
+    {
+      "id": "is_stable",
+      "name": "Is Stable (0 or 1)",
+      "type": "Integer",
+      "desc": "1 when the fitted model returns to its mean after a shock. Do not rely on forecasts of a fit that is not stable."
+    }
+  ],
+  "options": [
+    {
+      "id": "num_vars",
+      "name": "Number of Series",
+      "type": "Integer",
+      "default": 2,
+      "min": 2,
+      "max": 10,
+      "desc": "Number of input series; must equal the size of the input tuple."
+    },
+    {
+      "id": "lags",
+      "name": "Lags",
+      "type": "Integer",
+      "default": 1,
+      "min": 1,
+      "max": 20,
+      "desc": "Number of past rows of every series in each equation."
+    },
+    {
+      "id": "window_size",
+      "name": "Window Size",
+      "type": "Integer",
+      "default": 500,
+      "min": 100,
+      "desc": "Rows each fit is trained on. The first output row comes after them."
+    },
+    {
+      "id": "step_size",
+      "name": "Step Size",
+      "type": "Integer",
+      "default": 21,
+      "min": 1,
+      "desc": "Rows between two fits. Between them the parameters stay fixed, and each row's forecast still uses every row before it."
+    },
+    {
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "MLWindowType",
+      "default": "Rolling",
+      "desc": "`Rolling` trains on the last `window_size` rows; `Expanding` trains on all rows so far."
+    }
+  ]
+}

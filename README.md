@@ -8,6 +8,7 @@ acceptable, and asks for a result. [docs/contract.md](docs/contract.md) describe
 | Transform | Library |
 |---|---|
 | `adf` | statsmodels `adfuller` |
+| `kpss` | statsmodels `kpss` |
 | `engle_granger` | statsmodels `coint` |
 | `johansen` | statsmodels `coint_johansen` |
 | `linear_fit`, `multi_linear_fit`, `beta` | statsmodels `OLS` on each window |
@@ -16,9 +17,11 @@ acceptable, and asks for a result. [docs/contract.md](docs/contract.md) describe
 | `ols_fit`, `ols_infer` | statsmodels `OLS`, and its saved line |
 | `cs_factor_analysis` | SciPy `pearsonr`, `spearmanr`, `kendalltau` |
 | `garch_fit`, `rolling_garch` | arch `GARCH` |
+| `rolling_gjr_garch`, `rolling_egarch` | arch `GARCH` with asymmetry, and `EGARCH` |
 | `garch_infer`, `garch_forecast`, `garch_forecast_from_fit` | A saved `garch_fit`, continued with SciPy `lfilter` |
 | `arima_fit`, `rolling_arima` | statsmodels `SARIMAX` |
 | `arima_infer`, `arima_forecast`, `arima_forecast_from_fit` | A saved `arima_fit`, continued with statsmodels' own Kalman filter |
+| `rolling_var` | statsmodels `VAR` |
 | `kalman_filter` | statsmodels `UnobservedComponents` |
 | `kmeans`, `kmeans_full_sample` | scikit-learn `KMeans` |
 | `hmm`, `hmm_smooth`, `hmm_full_sample`, `hmm_fit`, `hmm_infer`, `hmm_forecast`, `hmm_predictive_score` | hmmlearn `GaussianHMM` |

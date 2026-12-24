@@ -1,9 +1,11 @@
 """The texts for agents: which files are accepted, and what the server says about them."""
 
+import json
 import sys
 
 import pytest
 
+from epochscript_extension.__main__ import main
 from epochscript_extension.registry import BUILT_IN, Registry
 from epochscript_extension.service import Service
 from epochscript_extension.skills import skill_files
@@ -66,6 +68,11 @@ def test_the_server_sends_the_texts_of_the_transforms_it_serves(tmp_path):
     assert {"asymmetric_garch", "forecast_several_series_together", "kpss_with_adf"} <= {s["id"] for s in sent}
     for skill in sent:
         assert set(skill["transforms"]) <= served, skill["id"]
+
+
+def test_the_metadata_command_prints_what_the_server_answers(capsys, tmp_path):
+    assert main(["metadata"]) == 0
+    assert json.loads(capsys.readouterr().out) == Service(Registry(), tmp_path).metadata()
 
 
 def test_two_packages_cannot_have_the_same_text(monkeypatch):

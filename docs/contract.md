@@ -58,6 +58,8 @@ other transform when it starts, from this answer saved to a file:
   texts for, the id must be new there, and each transform must be one it knows. Otherwise it does not write
   the reference files an agent reads.
 
+`epochscript-extension metadata` prints the same answer without a server.
+
 Save a new file after every change of this package or its libraries. The file names their versions, so its
 hash changes with them.
 

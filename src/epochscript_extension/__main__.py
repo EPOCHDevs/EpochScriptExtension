@@ -1,8 +1,9 @@
-"""Start the model server: `epochscript-extension serve --socket PATH --exchange-dir DIR`."""
+"""Start the model server with `epochscript-extension serve`, or print what it would serve with `metadata`."""
 
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import socket
@@ -22,13 +23,15 @@ def main(arguments: Sequence[str] | None = None) -> int:
     serve.add_argument(
         "--threads", type=int, default=1, help="compute threads for each worker (default 1)"
     )
-    serve.add_argument(
-        "--models",
-        action="append",
-        default=[],
-        metavar="PACKAGE",
-        help="serve this package's models as well as the built-in ones; repeatable",
-    )
+    metadata = commands.add_parser("metadata", help="print the answer to GET /v1/metadata, without a server")
+    for command in (serve, metadata):
+        command.add_argument(
+            "--models",
+            action="append",
+            default=[],
+            metavar="PACKAGE",
+            help="serve this package's models as well as the built-in ones; repeatable",
+        )
     serve.add_argument(
         "--study-groups",
         type=Path,
@@ -37,6 +40,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
         "caller's group, and a caller outside every group cannot execute",
     )
     options = parser.parse_args(arguments)
+    if options.command == "metadata":
+        from .registry import BUILT_IN, Registry
+        from .service import describe
+
+        print(json.dumps(describe(Registry((BUILT_IN, *options.models))), allow_nan=False), end="")
+        return 0
 
     logging.basicConfig(
         level=logging.INFO, stream=sys.stderr, format="%(asctime)s %(name)s[%(process)d] %(message)s"

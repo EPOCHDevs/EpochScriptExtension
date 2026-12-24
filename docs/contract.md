@@ -28,7 +28,7 @@ another. Calls that should run at the same time need a connection each.
 }
 ```
 
-`versions` names every library that can change a result.
+`versions` names every library that can change a result, and every package added with `--models`.
 
 A transform whose libraries are not installed is not in the list, and calling it is `unknown_transform`.
 

@@ -58,8 +58,8 @@ epochscript-extension serve --socket /tmp/models.sock --exchange-dir /var/tmp/ep
 Tables pass through files in the exchange directory, so it belongs on local scratch disk.
 
 * `--threads` sets the compute threads for each worker (default 1).
-* `--models PACKAGE` serves another package's models next to the built-in ones. A company can add its
-  own this way without changing this repository.
+* `--models PACKAGE` serves another package's models next to the built-in ones. See
+  [Serve your own models](#serve-your-own-models).
 * `--study-groups DIR` counts each worker's memory and processor time against the study that called
   it. `DIR` holds one control group for each study. A worker joins its caller's group before it
   computes, and a caller outside every group cannot execute.
@@ -81,6 +81,19 @@ its caller closes the connection or dies, and when the server dies.
 Nothing needs registering. The server refuses to start when a model has no metadata or the reverse.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says what a pull request needs.
+
+## Serve your own models
+
+A company can keep its models in a package of its own, without changing this repository. The package has the
+same two folders, `metadata/` and `models/`, and its `__init__.py` has two settings:
+
+```python
+PREFIX = "acme_"  # every transform id starts with it
+VERSION = "1.0.0"  # reported next to the versions of the libraries
+```
+
+Install it in the same environment and start the server with `--models acme_models`. The server refuses to
+start when an id lacks the prefix, or when any other package has an id with that prefix.
 
 ## Tests
 

@@ -170,6 +170,17 @@ def test_a_saved_model_needs_the_features_it_was_fitted_on():
         use(hmm.HmmInfer, np.full((3, 2), np.nan), fitted())
 
 
+def test_a_state_seen_only_on_the_last_training_row_can_be_left():
+    """An outlier there is a state of its own from every starting point, and no row shows where it goes."""
+    rows = np.vstack([TRAINING, [-0.5, 0.4]])
+    saved = fitted(rows, num_states=3)
+    state = int(np.argmax(saved["last"]))
+    np.testing.assert_allclose(saved["transitions"][state], [1 / 3] * 3)
+    probabilities = use(hmm.HmmInfer, LATER, saved, num_states=3).columns["state_probs"]
+    np.testing.assert_allclose(probabilities.sum(axis=1), 1)
+    assert probabilities[0].argmax() != state
+
+
 def test_a_fit_that_never_settles_is_not_used(monkeypatch):
     monkeypatch.setattr(hmm, "ITERATIONS", 2)
     with pytest.raises(ExecutionFailed, match="4 starting points.*still improving after 2 steps"):

@@ -24,6 +24,7 @@ RESTARTS = 3
 ITERATIONS = 10_000  # far more than a fit takes; the author's tolerance ends it
 ROWS_PER_STATE = 5
 FLOOR = 0.01  # added to each state's sum of squares, so that a state with few rows keeps a width
+UNSEEN = 1e-6  # added to each count of moves between states, so that a state seen only on the last row has a way out
 SAME = 1e-10  # a direction with less of the variance than this repeats the other features
 
 Saved = Mapping[str, Any]
@@ -156,6 +157,7 @@ def _fit(where: str, rows: np.ndarray, options: Options, seed: int) -> tuple[dic
             options["num_states"],
             covariance_type="full",
             covars_prior=FLOOR * np.eye(units.shape[1]),
+            transmat_prior=1 + UNSEEN,
             tol=options["tolerance"],
             n_iter=ITERATIONS,
             random_state=seed + restart,

@@ -30,8 +30,8 @@ def options(transform, **chosen):
 
 def run(transform, values, more=None, **chosen):
     """`more` has other inputs. One that is (array, names) is a tuple, whose places are the last axis."""
-    model = REGISTRY.get(transform).model
-    slot = "returns" if transform in ("risk_budgeting", "black_litterman") else "SLOT"
+    entry = REGISTRY.get(transform)
+    model, slot = entry.model, entry.metadata["inputs"][0]["id"]
     table, slots, fields = {}, {}, {}
     for name, column in ({slot: values} | (more or {})).items():
         places = [column]

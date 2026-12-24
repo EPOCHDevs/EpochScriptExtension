@@ -104,6 +104,13 @@ def test_weights_that_cancel_out_cannot_be_scaled():
         last("max_sharpe", moments=moments, mandate={"default_bounds": {}})
 
 
+def test_growth_counts_what_large_swings_cost():
+    # The first asset gains 1% on average, but loses 1% a row when compounded. The second gains a steady 0.1%.
+    values = np.tile([[0.21, 0.001], [-0.19, 0.001]], (65, 1))
+    weights = run("max_growth", values).columns["weight"][-1]
+    assert 0 < weights[0] < 1 and weights.sum() == pytest.approx(1)
+
+
 # Risk budgets
 
 

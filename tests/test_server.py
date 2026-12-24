@@ -30,6 +30,7 @@ def test_metadata_serves_the_file_and_the_versions(server):
     assert status == 200
     assert body["contract"] == 1
     assert {"epochscript-extension", "python", "statsmodels", "numpy"} <= body["versions"].keys()
+    assert body["versions"]["probe_models"] == "0.0.1"
     adf = next(entry for entry in body["transforms"] if entry["id"] == "adf")
     assert [output["id"] for output in adf["outputs"]] == [
         "adf_stat", "p_value", "critical_1pct", "critical_5pct", "critical_10pct", "is_stationary",

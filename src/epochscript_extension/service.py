@@ -44,9 +44,12 @@ class Service:
     def metadata(self) -> dict[str, Any]:
         return {
             "contract": CONTRACT_VERSION,
-            "versions": versions(),
+            "versions": self._versions(),
             "transforms": self._registry.metadata(),
         }
+
+    def _versions(self) -> dict[str, str]:
+        return versions() | self._registry.versions
 
     def check(self, request: Mapping[str, Any]) -> dict[str, Any]:
         _fields(request, required={"transform": str, "options": dict})
@@ -96,7 +99,7 @@ class Service:
             )
         if fits:
             path = self._inside(request["model_output_path"])
-            saved_model.write(path, entry.metadata, outputs.state, versions())
+            saved_model.write(path, entry.metadata, outputs.state, self._versions())
             return {
                 "model": {
                     "implementation_id": artifact["implementationId"],

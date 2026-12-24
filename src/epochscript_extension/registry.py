@@ -7,6 +7,7 @@ import importlib
 import inspect
 import json
 import pkgutil
+import re
 from collections.abc import Iterable, Mapping
 from importlib import resources
 from typing import Any
@@ -27,11 +28,15 @@ class Entry:
 
 
 class Registry:
-    """Every served transform. A model without metadata, or metadata without a model, is an error."""
+    """Every served transform. A model without metadata, or metadata without a model, is an error.
+
+    `versions` has the version of each package that was added to the built-in one.
+    """
 
     def __init__(self, packages: Iterable[str] = (BUILT_IN,)) -> None:
         self._entries: dict[str, Entry] = {}
         self._left_out: dict[str, set[str]] = {}
+        self.versions: dict[str, str] = {}
         for package in packages:
             self._load(package)
 
@@ -49,8 +54,26 @@ class Registry:
         repeated = sorted(models.keys() & self._entries.keys())
         if repeated:
             raise RuntimeError(f"{package}: already served by another package: {repeated}")
+        if package != BUILT_IN:
+            self._name(package, models.keys())
         for name, model in models.items():
             self._entries[name] = Entry(model, metadata[name])
+
+    def _name(self, package: str, added: Iterable[str]) -> None:
+        """An added package says which prefix its transforms have, so that no id can pass for one of ours."""
+        module = importlib.import_module(package)
+        prefix, version = getattr(module, "PREFIX", None), getattr(module, "VERSION", None)
+        if not (isinstance(prefix, str) and re.fullmatch(r"[a-z][a-z0-9]*_", prefix)):
+            raise RuntimeError(f"{package}: PREFIX must be small letters or digits and then '_', got {prefix!r}")
+        if not (isinstance(version, str) and version):
+            raise RuntimeError(f"{package}: VERSION must be the version of the package, got {version!r}")
+        without = sorted(name for name in added if not name.startswith(prefix))
+        if without:
+            raise RuntimeError(f"{package}: transforms without the prefix {prefix!r}: {without}")
+        taken = sorted(name for name in self._entries.keys() | self._left_out.keys() if name.startswith(prefix))
+        if taken:
+            raise RuntimeError(f"{package}: another package has transforms with the prefix {prefix!r}: {taken}")
+        self.versions[package] = version
 
     def get(self, transform: str) -> Entry:
         try:

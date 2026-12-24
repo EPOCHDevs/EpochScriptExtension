@@ -1,0 +1,93 @@
+{
+  "category": "Statistical",
+  "dataLengthPolicy": "All",
+  "desc": "Internal lowering target for the `multi_linear_fit` L2 macro (TS path). Rolling/expanding multivariate OLS y = α + β₁x₁ + ... + βₙxₙ; emits coefficients, intercept, residual, r_squared.",
+  "id": "multi_linear_fit",
+  "inputs": [
+    {
+      "id": "y",
+      "name": "Dependent Variable (Y)",
+      "type": "Decimal"
+    },
+    {
+      "id": "x_vars",
+      "name": "Independent Variables (X₁, X₂, ...)",
+      "type": "NumericTuple"
+    }
+  ],
+  "internalUse": true,
+  "isCrossSectional": false,
+  "kind": "transform",
+  "name": "Multi-Linear Fit (Rolling Multi-Factor OLS)",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 2,
+      "desc": "Number of independent variables (regressors) in the model; must equal the x_vars tuple length.",
+      "id": "num_vars",
+      "max": 10,
+      "min": 2,
+      "name": "Number of Independent Variables",
+      "type": "Integer"
+    },
+    {
+      "default": 60,
+      "desc": "Number of observations the OLS window holds. In `rolling` mode, the fixed sliding-window size — each output reflects exactly this many bars. In `expanding` mode, the warm-up threshold — no output until at least this many observations are accumulated; the window then grows monotonically.",
+      "id": "window",
+      "min": 10,
+      "name": "Window Size",
+      "type": "Integer"
+    },
+    {
+      "default": 0,
+      "desc": "Rolling-only complete-row floor. The compiler-sealed default 0 means strict: require `window` complete response/regressor rows. Authors may explicitly set 1 <= min_periods <= window to fit a partially populated fixed-width window; this never changes the window width. Expanding and Full reject an authored nonzero value and continue to use `window` as their explicit floor.",
+      "id": "min_periods",
+      "min": 0,
+      "name": "Minimum Complete Observations",
+      "type": "Integer"
+    },
+    {
+      "default": "Rolling",
+      "desc": "`rolling` fits multi-factor OLS over a fixed-width moving window; `expanding` fits over a growing sample anchored at the series start; `full` fits OLS ONCE over the entire input and emits coefficients / intercept / residual / r_squared as one genuine Scalar row per output, with no temporal coordinate. In full mode, residual uses the final input row; when the input is shorter than `window`, every output is one typed-null Scalar. `window` controls the window size in rolling mode, the min-observations threshold in expanding mode, and the min-observations floor in full mode. Only Rolling accepts an explicit nonzero `min_periods`.",
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "WindowType"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "coefficients",
+      "name": "Factor Betas (β₁, β₂, ...)",
+      "type": "NumericTuple"
+    },
+    {
+      "id": "intercept",
+      "name": "Intercept (Alpha)",
+      "type": "Decimal"
+    },
+    {
+      "id": "residual",
+      "name": "Residual (Idiosyncratic Return)",
+      "type": "Decimal"
+    },
+    {
+      "id": "r_squared",
+      "name": "R-Squared",
+      "type": "Decimal"
+    }
+  ],
+  "package": "Inbuilt",
+  "periodOptionIds": [
+    "window"
+  ],
+  "plotKind": "generic",
+  "tuple_output_specs": [
+    {
+      "id": "coefficients",
+      "size": "num_vars"
+    }
+  ]
+}

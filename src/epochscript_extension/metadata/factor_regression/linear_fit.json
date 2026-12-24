@@ -1,0 +1,75 @@
+{
+  "category": "Statistical",
+  "dataLengthPolicy": "All",
+  "desc": "Internal lowering target for the `linear_fit` L2 macro (TS path). Rolling/expanding OLS y = α + β·x; emits slope, intercept, fitted, residual, r_squared.",
+  "id": "linear_fit",
+  "inputs": [
+    {
+      "id": "x",
+      "name": "Independent Variable (X)",
+      "type": "Decimal"
+    },
+    {
+      "id": "y",
+      "name": "Dependent Variable (Y)",
+      "type": "Decimal"
+    }
+  ],
+  "internalUse": true,
+  "isCrossSectional": false,
+  "kind": "transform",
+  "name": "Linear Fit (Rolling OLS)",
+  "nullPolicy": {
+    "input": "DropNulls",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 60,
+      "desc": "Number of observations the OLS window holds. In `rolling` mode, the fixed sliding-window size — each output reflects exactly this many bars. In `expanding` mode, the warm-up threshold — no output until at least this many observations are accumulated; the window then grows monotonically.",
+      "id": "window",
+      "min": 10,
+      "name": "Window Size",
+      "type": "Integer"
+    },
+    {
+      "default": "Rolling",
+      "desc": "`rolling` fits OLS over a fixed-width moving window; `expanding` fits over a growing sample anchored at the series start; `full` fits OLS ONCE over the entire input and emits slope / intercept / fitted / residual / r_squared as one genuine Scalar row per output, with no temporal coordinate. In full mode, fitted and residual use the final input pair; when the input is shorter than `window`, every output is one typed-null Scalar. `window` controls the window size in rolling mode, the min-observations threshold in expanding mode, and the min-observations floor in full mode.",
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "WindowType"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "slope",
+      "name": "Slope (Hedge Ratio)",
+      "type": "Decimal"
+    },
+    {
+      "id": "intercept",
+      "name": "Intercept",
+      "type": "Decimal"
+    },
+    {
+      "id": "fitted",
+      "name": "Fitted Value (ŷ)",
+      "type": "Decimal"
+    },
+    {
+      "id": "residual",
+      "name": "Residual (Spread)",
+      "type": "Decimal"
+    },
+    {
+      "id": "r_squared",
+      "name": "R-Squared",
+      "type": "Decimal"
+    }
+  ],
+  "package": "Inbuilt",
+  "periodOptionIds": [
+    "window"
+  ],
+  "plotKind": "generic"
+}

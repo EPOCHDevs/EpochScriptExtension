@@ -1,0 +1,80 @@
+{
+  "category": "Factor",
+  "dataLengthPolicy": "All",
+  "desc": "Computes Information Coefficient (IC) and related statistics for factor research. Correlates a factor signal with forward returns ACROSS assets at each timestamp, returning time series of IC, t-statistic, p-value, and Information Ratio.",
+  "id": "cs_factor_analysis",
+  "inputs": [
+    {
+      "id": "signal_x",
+      "name": "Factor Signal",
+      "type": "Decimal"
+    },
+    {
+      "id": "signal_y",
+      "name": "Forward Returns",
+      "type": "Decimal"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": true,
+  "kind": "transform",
+  "name": "Cross-Sectional Factor Analysis",
+  "nullPolicy": {
+    "input": "Allow",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": "spearman",
+      "desc": "Type of correlation for IC calculation",
+      "id": "method",
+      "name": "Correlation Method",
+      "select": "CorrelationMethod"
+    },
+    {
+      "default": 10,
+      "desc": "Minimum assets per timestamp whose signal_x and signal_y are both non-null and non-NaN; below it ic, t_stat and p_value are null",
+      "id": "min_obs",
+      "max": 1000,
+      "min": 3,
+      "name": "Minimum Observations",
+      "type": "Integer"
+    },
+    {
+      "default": 252,
+      "desc": "Number of timestamps (rows) in the rolling Information Ratio window",
+      "id": "ir_window",
+      "min": 20,
+      "name": "IR Window",
+      "type": "Integer"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "ic",
+      "name": "Information Coefficient",
+      "type": "Decimal"
+    },
+    {
+      "desc": "Pearson-style IC * sqrt((n-2)/(1-IC^2)) diagnostic, also used for rank-correlation methods; perfect correlation produces infinite t.",
+      "id": "t_stat",
+      "name": "T-Statistic",
+      "type": "Decimal"
+    },
+    {
+      "desc": "Two-sided Student-t approximation applied to t_stat for every method; not an exact Spearman/Kendall test. Unavailable for non-finite t.",
+      "id": "p_value",
+      "name": "P-Value",
+      "type": "Decimal"
+    },
+    {
+      "desc": "Unannualized mean IC / sample standard deviation over the last ir_window timestamps. Null for the first ir_window-1 rows. Null IC rows still occupy window slots but are excluded; at least two non-NaN IC values and a sample standard deviation greater than 1e-15 are needed.",
+      "id": "ir",
+      "name": "Information Ratio",
+      "type": "Decimal"
+    }
+  ],
+  "package": "FactorRegression",
+  "plotKind": "generic",
+  "scopeRule": "CrossSectionalReduce"
+}

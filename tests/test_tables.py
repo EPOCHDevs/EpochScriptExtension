@@ -1,4 +1,4 @@
-"""How tuple columns and the time of each row travel in the exchange files."""
+"""How tuple columns, columns of all assets and the time of each row travel in the exchange files."""
 
 from __future__ import annotations
 
@@ -72,3 +72,31 @@ def test_a_length_of_time_reads_the_named_column(tmp_path):
 def test_times_must_name_a_column_of_timestamps(tmp_path, times):
     with pytest.raises(BadRequest, match="'times' must name a column of timestamps"):
         kmeans(tmp_path, two_columns(), ["SLOT_0", "SLOT_1"], times=times)
+
+
+def residuals(folder, y):
+    x = pa.FixedSizeListArray.from_arrays(NUMBERS[0], 4)
+    write_table(folder / "input.arrow", {"x": x, "y": y})
+    request = execute_request("cs_linear_fit", folder, {"min_obs": 3}) | {"inputs": {"x": ["x"], "y": ["y"]}}
+    reply = Service(Registry(), folder).execute(request)
+    return reply, read_table(folder / "output.arrow")
+
+
+def test_all_assets_are_one_list_in_each_row(tmp_path):
+    y = pa.FixedSizeListArray.from_arrays(pa.array([None, *NUMBERS[1][1:]], pa.float64()), 4)
+    reply, table = residuals(tmp_path, y)
+    assert (reply["rows"], table.num_rows) == ("input", ROWS // 4)
+    assert table.column("slope").type == pa.float64()
+    assert table.column("residual").type == pa.list_(pa.float64(), 4)
+    # Only the asset without a value has no residual, and the row's other assets keep their places.
+    missing = [value is None for row in table.column("residual").to_pylist() for value in row]
+    assert missing == [True] + [False] * (ROWS - 1)
+    slope, intercept = (np.array(table.column(name))[:, None] for name in ("slope", "intercept"))
+    expected = np.array(y.to_pylist(), float) - intercept - slope * NUMBERS[0].reshape(-1, 4)
+    np.testing.assert_allclose(np.array(table.column("residual").to_pylist(), float), expected)
+
+
+def test_a_row_without_a_list_is_refused(tmp_path):
+    lists = pa.array([None] + [[1.0, 2.0, 3.0, 4.0]] * (ROWS // 4 - 1), pa.list_(pa.float64(), 4))
+    with pytest.raises(BadRequest, match="must have a list in every row"):
+        residuals(tmp_path, lists)

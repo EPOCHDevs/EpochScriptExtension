@@ -1,0 +1,78 @@
+{
+  "category": "Statistical",
+  "crossSectionalOf": "multi_linear_fit",
+  "dataLengthPolicy": "All",
+  "desc": "Internal lowering target for `multi_linear_fit(..., cross_sectional=True)`. At each timestamp, runs one multivariate OLS of y on the N regressors across the asset cross-section: y_i = a + sum_j b_j*x_j,i + e_i. Emits the per-bar coefficient vector (b_1..b_n as a NumericTuple), per-bar intercept (a) and R-squared, and the per-asset residual (y_i - yhat_i) on the asset x time grid — the literal Fama-MacBeth per-period regression. Like cs_linear_fit, it emits actual per-asset residuals; the coefficient tuple represents multiple regressors.",
+  "id": "cs_multi_linear_fit",
+  "inputs": [
+    {
+      "id": "y",
+      "name": "Response (Y)",
+      "type": "Decimal"
+    },
+    {
+      "id": "x_vars",
+      "name": "Regressors (X1, X2, ...)",
+      "type": "NumericTuple"
+    }
+  ],
+  "internalUse": true,
+  "isCrossSectional": true,
+  "kind": "transform",
+  "name": "Cross-Sectional Multi-Linear Fit (Fama-MacBeth)",
+  "nullPolicy": {
+    "input": "Allow",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 2,
+      "desc": "Number of regressors (must match the x_vars tuple arity).",
+      "id": "num_vars",
+      "max": 10,
+      "min": 2,
+      "name": "Number of Independent Variables",
+      "type": "Integer"
+    },
+    {
+      "default": 3,
+      "desc": "Minimum valid complete-data assets required at a timestamp to run the regression; bars below this emit null coefficients/R-squared and null per-asset residuals. Should be greater than num_vars for a non-degenerate fit.",
+      "id": "min_obs",
+      "max": 10000,
+      "min": 2,
+      "name": "Minimum Observations",
+      "type": "Integer"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "coefficients",
+      "name": "Factor Betas (b1, b2, ...)",
+      "type": "NumericTuple"
+    },
+    {
+      "id": "intercept",
+      "name": "Intercept (a)",
+      "type": "Decimal"
+    },
+    {
+      "id": "residual",
+      "name": "Residual (per asset)",
+      "scope": "PerAsset",
+      "type": "Decimal"
+    },
+    {
+      "id": "r_squared",
+      "name": "R-Squared",
+      "type": "Decimal"
+    }
+  ],
+  "plotKind": "Null",
+  "scopeRule": "CrossSectionalReduce",
+  "tuple_output_specs": [
+    {
+      "id": "coefficients",
+      "size": "num_vars"
+    }
+  ]
+}

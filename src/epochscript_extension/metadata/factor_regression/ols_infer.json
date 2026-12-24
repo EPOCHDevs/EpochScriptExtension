@@ -1,0 +1,91 @@
+{
+  "category": "Statistical",
+  "dataLengthPolicy": "All",
+  "desc": "Consume exact retained OLS coefficients and baseline without fitting. Each supplied observed predictor row produces a prediction in the original target units. Invalid predictor rows produce null predictions; the supplied row rail remains intact. This is not a recursive forecast.",
+  "id": "ols_infer",
+  "inputs": [
+    {
+      "desc": "Ordered numerical predictor fields, on one exact declared input rail.",
+      "id": "SLOT",
+      "name": "Ordered Predictors",
+      "semantic": "SameAsInput",
+      "type": "NumericTuple"
+    },
+    {
+      "desc": "Reserved compiler-owned immutable digest; authors select model_ref and optional fit_execution_id.",
+      "id": "__model_artifact",
+      "name": "Compiler-owned Fit Dependency",
+      "optional": true,
+      "type": "String"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": false,
+  "kind": "transform",
+  "modelArtifact": {
+    "compatibilityOptions": [
+      "fit_intercept"
+    ],
+    "consumes": "OLS",
+    "implementationId": "statsmodels.ols",
+    "implementationSchema": 1,
+    "outputSchemaVersion": 1,
+    "payloadFormat": "statsmodels.ols.json.v1",
+    "requiresReplayableSeed": false
+  },
+  "modelCapabilities": [
+    "ObservedInference"
+  ],
+  "modelOutputUse": "ObservedCausal",
+  "name": "Predict With Exact Ordinary Least Squares Fit",
+  "nullPolicy": {
+    "input": "Allow",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "desc": "Execution-local fit name for producing a fit. For consumers, selects a same-DAG fit, an exact fit_execution_id origin, or an explicitly saved immutable model. This is not permission to save.",
+      "id": "model_ref",
+      "isRequired": true,
+      "name": "Fit Reference",
+      "type": "String"
+    },
+    {
+      "default": "",
+      "desc": "Exact producing execution for a temporary fit. Empty uses a same-DAG fit or explicitly saved model. No name fallback or replacement fit.",
+      "id": "fit_execution_id",
+      "name": "Fit Execution",
+      "type": "String"
+    },
+    {
+      "default": true,
+      "desc": "Whether the fitted regression includes an intercept. Consumers must match the exact fit.",
+      "id": "fit_intercept",
+      "name": "Include Intercept",
+      "type": "Boolean"
+    },
+    {
+      "default": "",
+      "desc": "Exact manifest_sha256 returned when selecting a Platform saved model. Use with its model_ref to pin immutable resource provenance. Cannot be combined with fit_execution_id; missing or changed state never falls back to a native name or refit.",
+      "id": "model_manifest_sha256",
+      "name": "Selected Saved Model Manifest",
+      "type": "String"
+    }
+  ],
+  "outputs": [
+    {
+      "desc": "OLS prediction using the exact original coefficients, in the fitted target units. No refit or recursive rollout.",
+      "id": "prediction",
+      "name": "Prediction",
+      "type": "Decimal"
+    },
+    {
+      "desc": "The exact full-precision mean target of the jointly eligible original training rows, repeated on the supplied scoring rail.",
+      "id": "baseline",
+      "name": "Original Training-Mean Baseline",
+      "type": "Decimal"
+    }
+  ],
+  "package": "FactorRegression",
+  "plotKind": "Null"
+}

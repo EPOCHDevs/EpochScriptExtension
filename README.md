@@ -10,6 +10,11 @@ acceptable, and asks for a result. [docs/contract.md](docs/contract.md) describe
 | `adf` | statsmodels `adfuller` |
 | `engle_granger` | statsmodels `coint` |
 | `johansen` | statsmodels `coint_johansen` |
+| `linear_fit`, `multi_linear_fit`, `beta` | statsmodels `OLS` on each window |
+| `linreg`, `linregslope`, `linregintercept`, `tsf` | statsmodels `MultivariateLS`, many windows at once |
+| `cs_linear_fit`, `cs_multi_linear_fit`, `cs_beta` | statsmodels `OLS` across the assets at each time |
+| `ols_fit`, `ols_infer` | statsmodels `OLS`, and its saved line |
+| `cs_factor_analysis` | SciPy `pearsonr`, `spearmanr`, `kendalltau` |
 | `garch_fit`, `rolling_garch` | arch `GARCH` |
 | `garch_infer`, `garch_forecast`, `garch_forecast_from_fit` | A saved `garch_fit`, continued with SciPy `lfilter` |
 | `arima_fit`, `rolling_arima` | statsmodels `SARIMAX` |

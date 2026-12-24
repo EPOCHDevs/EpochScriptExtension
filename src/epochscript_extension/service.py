@@ -36,17 +36,23 @@ ARROW_TYPES = {
 }
 
 
+def describe(registry: Registry) -> dict[str, Any]:
+    """What a server with these packages answers to GET /v1/metadata."""
+    return {
+        "contract": CONTRACT_VERSION,
+        "versions": versions() | registry.versions,
+        "transforms": registry.metadata(),
+        "skills": registry.skills,
+    }
+
+
 class Service:
     def __init__(self, registry: Registry, exchange_dir: Path) -> None:
         self._registry = registry
         self._exchange_dir = exchange_dir.resolve(strict=True)
 
     def metadata(self) -> dict[str, Any]:
-        return {
-            "contract": CONTRACT_VERSION,
-            "versions": self._versions(),
-            "transforms": self._registry.metadata(),
-        }
+        return describe(self._registry)
 
     def _versions(self) -> dict[str, str]:
         return versions() | self._registry.versions

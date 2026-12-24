@@ -24,11 +24,16 @@ another. Calls that should run at the same time need a connection each.
 {
   "contract": 1,
   "versions": {"epochscript-extension": "0.1.0", "python": "3.11.15", "statsmodels": "0.15.0"},
-  "transforms": [{"id": "adf", "...": "the transform's metadata file, unchanged"}]
+  "transforms": [{"id": "adf", "...": "the transform's metadata file, unchanged"}],
+  "skills": [{"package": "cointegration_tests", "id": "kpss_with_adf", "transforms": ["adf", "kpss"],
+              "tags": ["KPSS", "trend stationarity"], "text": "`kpss` tests a series for ..."}]
 }
 ```
 
 `versions` names every library that can change a result, and every package added with `--models`.
+
+`skills` are texts that tell an agent when and how to use a transform. They come from the files
+`skills/<package>/<id>.md`, and `package` is the name of the folder an engine keeps its own texts in.
 
 A transform whose libraries are not installed is not in the list, and calling it is `unknown_transform`.
 
@@ -48,6 +53,12 @@ other transform when it starts, from this answer saved to a file:
 * A transform with a `window_type` option of the list `WindowType` also says what `Full` gives, in
   `windowPresentation`: `FullScalar` (one value), `RowPreserving` (one value on every row) or
   `FullUnsupported` (the transform refuses it). The engine does not start without it.
+
+* The engine adds each entry of `skills` to its own texts for that package. The package must be one it has
+  texts for, the id must be new there, and each transform must be one it knows. Otherwise it does not write
+  the reference files an agent reads.
+
+`epochscript-extension metadata` prints the same answer without a server.
 
 Save a new file after every change of this package or its libraries. The file names their versions, so its
 hash changes with them.

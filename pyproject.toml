@@ -39,7 +39,7 @@ version = { attr = "epochscript_extension._version.VERSION" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-epochscript_extension = ["metadata/**/*.json"]
+epochscript_extension = ["metadata/**/*.json", "skills/**/*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

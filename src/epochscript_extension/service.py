@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import importlib.metadata
 import platform
 import time
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,7 @@ from .options import normalise
 from .registry import Registry
 
 LIBRARIES = ("arch", "hmmlearn", "numpy", "pandas", "pyarrow", "scikit-learn", "scipy", "statsmodels")
+PORTFOLIO_LIBRARIES = ("clarabel", "cvxpy", "pyportfolioopt", "riskfolio-lib")  # an optional extra
 
 # The metadata's output types and the Arrow type each one travels as.
 ARROW_TYPES = {
@@ -70,7 +72,7 @@ class Service:
         fits, uses = "produces" in artifact, "consumes" in artifact
         _model_file(request, "model_output_path", fits)
         _model_file(request, "model_input_path", uses)
-        inputs = self._read(request)
+        inputs = self._read(request, bool(entry.metadata.get("isCrossSectional")))
         if uses:
             _fields(request, required={"held_out": bool})
             state = saved_model.read(self._inside(request["model_input_path"]), entry.metadata)
@@ -117,7 +119,7 @@ class Service:
             "model_seconds": elapsed,
         }
 
-    def _read(self, request: Mapping[str, Any]) -> Inputs:
+    def _read(self, request: Mapping[str, Any], all_assets: bool) -> Inputs:
         path = self._inside(request["input_path"])
         try:
             with pa.memory_map(str(path)) as source:
@@ -129,12 +131,20 @@ class Service:
             absent = [name for name in columns if name not in table.column_names]
             if absent:
                 raise BadRequest(f"slot '{slot}' names columns the file does not have: {absent}")
+        inputs = Inputs(table, slots)
+        if all_assets:
+            _fields(request, required={"assets": list})
+            sizes = {field.type.list_size for field in table.schema if pa.types.is_fixed_size_list(field.type)}
+            if sizes - {len(request["assets"])}:
+                raise BadRequest(f"the request names {len(request['assets'])} assets, but the file has {sizes}")
+            names = request.get("tuple_fields", {})
+            inputs = dataclasses.replace(inputs, assets=request["assets"], tuple_fields=names)
         if times is None:
-            return Inputs(table, slots)
+            return inputs
         if times not in table.column_names or not pa.types.is_timestamp(table.schema.field(times).type):
             raise BadRequest(f"'times' must name a column of timestamps in the input file, got {times!r}")
         moments = table.column(times).cast(pa.timestamp("ns", tz="UTC")).to_numpy()
-        return Inputs(table, slots, times=moments.astype("datetime64[ns]", copy=False))
+        return dataclasses.replace(inputs, times=moments.astype("datetime64[ns]", copy=False))
 
     def _inside(self, name: str) -> Path:
         path = Path(name)
@@ -148,6 +158,9 @@ def versions() -> dict[str, str]:
     found = {"epochscript-extension": VERSION, "python": platform.python_version()}
     for name in LIBRARIES:
         found[name] = importlib.metadata.version(name)
+    for name in PORTFOLIO_LIBRARIES:
+        with contextlib.suppress(importlib.metadata.PackageNotFoundError):
+            found[name] = importlib.metadata.version(name)
     return found
 
 
@@ -186,26 +199,25 @@ def _declared_table(metadata: Mapping[str, Any], outputs: Outputs, input_rows: i
             raise ExecutionFailed(
                 f"{name}: output '{output}' has {len(values)} rows, expected {expected}"
             )
+        each_asset = metadata.get("isCrossSectional") and np.ndim(values) == 2 + (kind == "NumericTuple")
         if kind == "NumericTuple":
-            arrays.append(_tuple(values))
-        elif metadata.get("isCrossSectional") and np.ndim(values) == 2:
-            arrays.append(_list(values, ARROW_TYPES[kind]))
+            fields = outputs.tuple_fields.get(output, [f"${place}" for place in range(values.shape[-1])])
+            array = _tuple(values.reshape(-1, len(fields)) if fields else values, fields)
         else:
-            arrays.append(_array(values, ARROW_TYPES[kind]))
+            array = _array(values.reshape(-1) if each_asset else values, ARROW_TYPES[kind])
+        if each_asset:  # one list for each row, with a place for each asset
+            array = pa.FixedSizeListArray.from_arrays(array, values.shape[1])
+        arrays.append(array)
     return pa.table(arrays, names=list(declared))
 
 
-def _tuple(values: np.ndarray) -> pa.Array:
+def _tuple(values: np.ndarray, fields: Sequence[str]) -> pa.Array:
     """One column that holds a row of `values` in each row. A row without any number is missing."""
+    if not fields:
+        return pa.nulls(int(np.prod(values.shape[:-1])), pa.struct([]))
     places = [_array(place, pa.float64()) for place in values.T]
-    names = [f"${number}" for number in range(len(places))]
     missing = pa.array(np.isnan(values).all(axis=1))
-    return pa.StructArray.from_arrays(places, names, mask=missing)
-
-
-def _list(values: np.ndarray, kind: pa.DataType) -> pa.Array:
-    """One column that holds a value for each asset in each row."""
-    return pa.FixedSizeListArray.from_arrays(_array(values.reshape(-1), kind), values.shape[1])
+    return pa.StructArray.from_arrays(places, fields, mask=missing)
 
 
 def _array(values: np.ndarray | pa.Array, kind: pa.DataType) -> pa.Array:

@@ -74,10 +74,11 @@ def test_times_must_name_a_column_of_timestamps(tmp_path, times):
         kmeans(tmp_path, two_columns(), ["SLOT_0", "SLOT_1"], times=times)
 
 
-def residuals(folder, y):
+def residuals(folder, y, assets=("A", "B", "C", "D")):
     x = pa.FixedSizeListArray.from_arrays(NUMBERS[0], 4)
     write_table(folder / "input.arrow", {"x": x, "y": y})
     request = execute_request("cs_linear_fit", folder, {"min_obs": 3}) | {"inputs": {"x": ["x"], "y": ["y"]}}
+    request["assets"] = list(assets)
     reply = Service(Registry(), folder).execute(request)
     return reply, read_table(folder / "output.arrow")
 
@@ -100,3 +101,37 @@ def test_a_row_without_a_list_is_refused(tmp_path):
     lists = pa.array([None] + [[1.0, 2.0, 3.0, 4.0]] * (ROWS // 4 - 1), pa.list_(pa.float64(), 4))
     with pytest.raises(BadRequest, match="must have a list in every row"):
         residuals(tmp_path, lists)
+
+
+def test_every_asset_has_a_name(tmp_path):
+    y = pa.FixedSizeListArray.from_arrays(NUMBERS[1], 4)
+    with pytest.raises(BadRequest, match="names 3 assets, but the file has"):
+        residuals(tmp_path, y, assets=("A", "B", "C"))
+
+
+def posterior_covariance(folder, **options):
+    entry = Registry().get("black_litterman")
+    returns = pa.FixedSizeListArray.from_arrays(NUMBERS.reshape(-1) / 100, 2)
+    write_table(folder / "input.arrow", {"returns": returns})
+    defaults = {o["id"]: o.get("default", {}) for o in entry.metadata["options"]}
+    request = execute_request("black_litterman", folder, defaults | {"lookback": 20} | options)
+    request |= {"inputs": {"returns": ["returns"]}, "assets": ["A", "B"]}
+    Service(Registry(), folder).execute(request)
+    return read_table(folder / "output.arrow").column("posterior_covariance")
+
+
+def test_a_tuple_for_each_asset_has_the_names_the_model_gives_it(tmp_path):
+    column = posterior_covariance(
+        tmp_path, emit_posterior_covariance=True, posterior_covariance_assets=["B", "A", "later"]
+    )
+    places = pa.struct([(name, pa.float64()) for name in ("B", "A", "later")])
+    assert column.type == pa.list_(places, 2)
+    assert column[19].as_py() == [None, None]
+    first, second = column[20].as_py()
+    assert first["B"] == pytest.approx(second["A"])  # a covariance is the same both ways
+    assert first["later"] is None
+
+
+def test_a_tuple_without_places_is_an_empty_tuple(tmp_path):
+    column = posterior_covariance(tmp_path)
+    assert (column.type, len(column)) == (pa.list_(pa.struct([]), 2), ROWS)

@@ -1,0 +1,152 @@
+{
+  "category": "Portfolio",
+  "dataLengthPolicy": "Rolling",
+  "desc": "Maximises the diversification ratio DR = (wᵀσ) / √(wᵀΣw), i.e. weighted sum of individual volatilities over portfolio volatility. No return estimates needed — exploits low-correlation assets to spread risk.",
+  "id": "max_diversification",
+  "inputs": [
+    {
+      "desc": "One column per asset; each column is that asset's return series.",
+      "id": "SLOT",
+      "name": "Asset Returns",
+      "semantic": "Return",
+      "type": "Decimal"
+    },
+    {
+      "desc": "Each asset column contains a complete covariance row. Inner names must match asset identities, or supply moments.covariance_assets for positional tuples. Read at the decision row; null members yield a null allocation.",
+      "id": "covariance",
+      "name": "Covariance Rows",
+      "optional": true,
+      "semantic": "Unspecified",
+      "type": "NumericTuple"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": true,
+  "kind": "transform",
+  "name": "Maximum Diversification",
+  "nullPolicy": {
+    "input": "Allow",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 252,
+      "desc": "Bars of history used to estimate the covariance / return inputs to the optimizer. More observations than assets are needed for full-rank sample covariance; not every allocation method requires inversion.",
+      "id": "lookback",
+      "min": 20,
+      "name": "Lookback Period",
+      "type": "Integer"
+    },
+    {
+      "default": 21,
+      "desc": "Bars between rebalance points. Weights are recomputed every `step_size` bars and held constant between rebalances.",
+      "id": "step_size",
+      "max": 252,
+      "min": 1,
+      "name": "Rebalance Frequency",
+      "type": "Integer"
+    },
+    {
+      "default": "Rolling",
+      "desc": "Rolling uses a fixed-size prior-observation window; Expanding uses cumulative prior history after the initial window. Full is not a supported allocation mode.",
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "WindowType"
+    },
+    {
+      "default": 1.0,
+      "desc": "Maximum computed allocation weight per asset under the default constraint path. One leaves the usual fully invested long-only allocation uncapped. A lower cap does not add assets; an infeasible budget fails. Use an explicit mandate for its supported signed/other bounds.",
+      "id": "max_weight",
+      "max": 1.0,
+      "min": 0.01,
+      "name": "Maximum Weight",
+      "type": "Decimal"
+    },
+    {
+      "default": "hist",
+      "desc": "hist: sample; semi: mean-centered downside covariance; ewma1/2: adjusted/recursive exponential; ledoit/oas/shrunk: population shrinkage; gl: five-fold GraphicalLassoCV; jlogo: planar graph covariance; fixed/spectral/shrink: Marchenko-Pastur noise filtering; gerber1/2: robust co-movement. This semi estimator is distinct from exact portfolio semivariance.",
+      "id": "covariance_method",
+      "name": "Covariance Estimator",
+      "select": "PortfolioCovarianceMethod"
+    },
+    {
+      "default": 0.94,
+      "desc": "Strictly between zero and one. Only ewma1/ewma2; older observations receive geometrically decreasing weight.",
+      "id": "covariance_decay",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "Covariance Decay",
+      "type": "Decimal"
+    },
+    {
+      "default": 0.1,
+      "desc": "shrunk: weight of the isotropic population-covariance target. shrink: retained fraction of off-diagonal noise covariance. Ledoit/OAS estimate their own coefficient.",
+      "id": "covariance_shrinkage",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "Covariance Shrinkage",
+      "type": "Decimal"
+    },
+    {
+      "default": 0.01,
+      "desc": "Positive Gaussian KDE bandwidth for fixed/spectral/shrink noise-eigenvalue fitting.",
+      "id": "covariance_bandwidth",
+      "min": 0.0,
+      "name": "Noise Fit Bandwidth",
+      "type": "Decimal"
+    },
+    {
+      "default": false,
+      "desc": "For fixed/spectral/shrink only: subtract leading original correlation components after filtering. Invalid or indefinite resulting covariance fails explicitly; no hidden PSD repair.",
+      "id": "covariance_detone",
+      "name": "Remove Market Components",
+      "type": "Boolean"
+    },
+    {
+      "default": 1,
+      "desc": "Number of leading original correlation components removed when detoning. Must be below the active asset count.",
+      "id": "covariance_market_components",
+      "min": 1,
+      "name": "Market Components",
+      "type": "Integer"
+    },
+    {
+      "default": 0.5,
+      "desc": "Strictly between zero and one; Gerber1/2 marginal-standard-deviation threshold. Independent of HERC clustering gs_threshold.",
+      "id": "covariance_gerber_threshold",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "Covariance Gerber Threshold",
+      "type": "Decimal"
+    },
+    {
+      "default": {},
+      "desc": "Named bounds, net investment and linear exposures. Defaults to long-only full investment; a nondefault mandate cannot be combined with a nondefault max_weight. Market-neutral mandates are supported by minimum variance, not tangency objectives.",
+      "id": "mandate",
+      "name": "Portfolio Mandate",
+      "type": "PortfolioMandate"
+    },
+    {
+      "default": {},
+      "desc": "Optional named per-observation covariance, or connected covariance rows. Expected returns do not govern the diversification ratio and a supplied unused estimate is rejected.",
+      "id": "moments",
+      "name": "Supplied Moments",
+      "type": "PortfolioMoments"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "weight",
+      "name": "Weight",
+      "semantic": "Percent",
+      "type": "Decimal"
+    }
+  ],
+  "package": "PortfolioAllocation",
+  "periodOptionIds": [
+    "lookback"
+  ],
+  "semanticContracts": [
+    "RollingPortfolio"
+  ]
+}

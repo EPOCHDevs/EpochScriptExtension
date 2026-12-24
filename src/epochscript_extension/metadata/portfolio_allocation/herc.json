@@ -1,0 +1,280 @@
+{
+  "category": "Portfolio",
+  "dataLengthPolicy": "Rolling",
+  "desc": "Hierarchical equal risk contribution (HERC/HERC2), with explicit risk measures, tail/moment parameters and named per-asset bounds. Allocates recursively using cluster risks and inverse-risk within-cluster weights. Emits weight, cluster and num_clusters.",
+  "id": "herc",
+  "inputs": [
+    {
+      "desc": "One column per asset; each column is that asset's return series.",
+      "id": "SLOT",
+      "name": "Asset Returns",
+      "semantic": "Return",
+      "type": "Decimal"
+    },
+    {
+      "desc": "Each asset column contains a complete covariance row. Inner names must match asset identities, or supply moments.covariance_assets for positional tuples. Read at the decision row; null members yield a null allocation.",
+      "id": "covariance",
+      "name": "Covariance Rows",
+      "optional": true,
+      "semantic": "Unspecified",
+      "type": "NumericTuple"
+    },
+    {
+      "desc": "Optional covariance row per asset used only for custom_cov clustering. Risk is then estimated from the returns: it cannot be combined with a supplied risk covariance. Uses the exact same named-axis contract and clustering_moments.covariance_assets for positional tuples.",
+      "id": "clustering_covariance",
+      "name": "Clustering Covariance Rows",
+      "optional": true,
+      "semantic": "Unspecified",
+      "type": "NumericTuple"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": true,
+  "kind": "transform",
+  "name": "Hierarchical Equal Risk Contribution",
+  "nullPolicy": {
+    "input": "Allow",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 252,
+      "desc": "Bars of history used to estimate the covariance / return inputs to the optimizer. More observations than assets are needed for full-rank sample covariance; not every allocation method requires inversion.",
+      "id": "lookback",
+      "min": 20,
+      "name": "Lookback Period",
+      "type": "Integer"
+    },
+    {
+      "default": 21,
+      "desc": "Bars between rebalance points. Weights are recomputed every `step_size` bars and held constant between rebalances.",
+      "id": "step_size",
+      "max": 252,
+      "min": 1,
+      "name": "Rebalance Frequency",
+      "type": "Integer"
+    },
+    {
+      "default": "Rolling",
+      "desc": "Rolling uses a fixed-size prior-observation window; Expanding uses cumulative prior history after the initial window. Full is not a supported allocation mode.",
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "WindowType"
+    },
+    {
+      "default": 1.0,
+      "desc": "Maximum computed allocation weight per asset under the default constraint path. One leaves the usual fully invested long-only allocation uncapped. A lower cap does not add assets; an infeasible budget fails. Use an explicit mandate for its supported signed/other bounds.",
+      "id": "max_weight",
+      "max": 1.0,
+      "min": 0.01,
+      "name": "Maximum Weight",
+      "type": "Decimal"
+    },
+    {
+      "default": "hist",
+      "desc": "hist: sample; semi: mean-centered downside covariance; ewma1/2: adjusted/recursive exponential; ledoit/oas/shrunk: population shrinkage; gl: five-fold GraphicalLassoCV; jlogo: planar graph covariance; fixed/spectral/shrink: Marchenko-Pastur noise filtering; gerber1/2: robust co-movement. This semi estimator is distinct from exact portfolio semivariance.",
+      "id": "covariance_method",
+      "name": "Covariance Estimator",
+      "select": "PortfolioCovarianceMethod"
+    },
+    {
+      "default": 0.94,
+      "desc": "Strictly between zero and one. Only ewma1/ewma2; older observations receive geometrically decreasing weight.",
+      "id": "covariance_decay",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "Covariance Decay",
+      "type": "Decimal"
+    },
+    {
+      "default": 0.1,
+      "desc": "shrunk: weight of the isotropic population-covariance target. shrink: retained fraction of off-diagonal noise covariance. Ledoit/OAS estimate their own coefficient.",
+      "id": "covariance_shrinkage",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "Covariance Shrinkage",
+      "type": "Decimal"
+    },
+    {
+      "default": 0.01,
+      "desc": "Positive Gaussian KDE bandwidth for fixed/spectral/shrink noise-eigenvalue fitting.",
+      "id": "covariance_bandwidth",
+      "min": 0.0,
+      "name": "Noise Fit Bandwidth",
+      "type": "Decimal"
+    },
+    {
+      "default": false,
+      "desc": "For fixed/spectral/shrink only: subtract leading original correlation components after filtering. Invalid or indefinite resulting covariance fails explicitly; no hidden PSD repair.",
+      "id": "covariance_detone",
+      "name": "Remove Market Components",
+      "type": "Boolean"
+    },
+    {
+      "default": 1,
+      "desc": "Number of leading original correlation components removed when detoning. Must be below the active asset count.",
+      "id": "covariance_market_components",
+      "min": 1,
+      "name": "Market Components",
+      "type": "Integer"
+    },
+    {
+      "default": 0.5,
+      "desc": "Strictly between zero and one; Gerber1/2 marginal-standard-deviation threshold. Independent of HERC clustering gs_threshold.",
+      "id": "covariance_gerber_threshold",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "Covariance Gerber Threshold",
+      "type": "Decimal"
+    },
+    {
+      "default": 0,
+      "desc": "Zero selects the cluster count automatically with opt_k_method. A positive value fixes the count and must not exceed the active asset count. Automatic selection uses one cluster for fewer than three assets.",
+      "id": "n_clusters",
+      "max": 2147483647,
+      "min": 0,
+      "name": "Fixed Cluster Count",
+      "type": "Integer"
+    },
+    {
+      "default": false,
+      "desc": "false uses inverse-risk within-cluster weights (HERC). true uses equal within-cluster weights after the same risk-based hierarchical allocation (HERC2).",
+      "id": "equal_within_clusters",
+      "name": "Equal Weights Within Clusters",
+      "type": "Boolean"
+    },
+    {
+      "default": "ward",
+      "desc": "Agglomerative single/complete/average/ward/weighted/centroid/median, or DBHT planar-graph/bubble hierarchy. DBHT needs at least four assets and a connected retained graph. Centroid/median height inversions retain the reference selection convention and actual hierarchical cut-boundary allocation.",
+      "id": "linkage",
+      "name": "Linkage Method",
+      "select": "HercLinkageMethod"
+    },
+    {
+      "default": 10,
+      "desc": "Upper search bound for automatic cluster selection together with the reference sqrt(N) bound. Ignored when n_clusters fixes the count.",
+      "id": "max_k",
+      "max": 2147483647,
+      "min": 1,
+      "name": "Max Clusters",
+      "type": "Integer"
+    },
+    {
+      "default": "variance",
+      "desc": "Risk used consistently for assets and clusters: variance, vol, equal, deviation/moment, tail, range or absolute/relative drawdown measure. Tail losses can be negative; inverse-risk allocation rejects non-positive asset or cluster risk instead of creating invalid long-only weights.",
+      "id": "risk_measure",
+      "name": "Risk Measure",
+      "select": "RiskMeasure"
+    },
+    {
+      "default": {},
+      "desc": "Named long-only per-asset boxes within [0,1], with full net investment. HERC preserves relative hierarchical allocations among unconstrained assets. General exposure equalities/inequalities belong to optimization allocators.",
+      "id": "mandate",
+      "name": "Portfolio Mandate",
+      "type": "PortfolioMandate"
+    },
+    {
+      "default": {},
+      "desc": "Optional named covariance in per-observation units, or connected covariance rows. It governs risk. codependence=custom_cov also derives clustering dependence from it. Expected returns do not govern HERC and are rejected.",
+      "id": "moments",
+      "name": "Supplied Moments",
+      "type": "PortfolioMoments"
+    },
+    {
+      "default": {},
+      "desc": "Tail fractions, loss/gain quadrature and relativistic parameters and per-observation threshold. The moment orders p_em and p_esm must keep their value of 2. The same values govern asset and cluster risk.",
+      "id": "risk_parameters",
+      "name": "Risk Parameters",
+      "type": "PortfolioRiskParameters"
+    },
+    {
+      "default": "pearson",
+      "desc": "Similarity/distance used for clustering: correlations, absolute correlations, Gerber statistics, distance correlation, normalized information dependence, lower-tail dependence, or the supplied covariance.",
+      "id": "codependence",
+      "name": "Dependence Measure",
+      "select": "PortfolioDependenceMethod"
+    },
+    {
+      "default": "twodiff",
+      "desc": "Automatic cluster count: two-difference gap or standardized silhouette of distance-profile rows (the pinned reference convention). Ignored when n_clusters is positive.",
+      "id": "opt_k_method",
+      "name": "Cluster Selection",
+      "select": "HercClusterSelection"
+    },
+    {
+      "default": true,
+      "desc": "Minimize adjacent leaf distance by reorienting the same hierarchy. Merge heights and membership are unchanged. False retains the raw linkage orientation.",
+      "id": "leaf_order",
+      "name": "Optimal Leaf Order",
+      "type": "Boolean"
+    },
+    {
+      "default": "KN",
+      "desc": "Mutual-information histogram rule: Knuth, Freedman-Diaconis, Scott or Hacine-Gharbi/Ravier. Used only for mutual_info; bins_count overrides automatic bin selection.",
+      "id": "bins_info",
+      "name": "Information Binning",
+      "select": "InformationBinning"
+    },
+    {
+      "default": 0,
+      "desc": "Zero uses bins_info. Positive values fix the histogram bin count for mutual_info. Histograms use sparse counts; a large bin count is not evidence of an informative relationship.",
+      "id": "bins_count",
+      "max": 2147483647,
+      "min": 0,
+      "name": "Explicit Information Bins",
+      "type": "Integer"
+    },
+    {
+      "default": 0.05,
+      "desc": "Lower-tail fraction in (0,1] for codependence=tail. Distinct from risk_parameters.alpha, which governs allocation risk.",
+      "id": "alpha_tail",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "Tail Dependence Fraction",
+      "type": "Decimal"
+    },
+    {
+      "default": 0.5,
+      "desc": "Threshold as a fraction of marginal population standard deviation for gerber1/gerber2; must be strictly between zero and one.",
+      "id": "gs_threshold",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "Gerber Threshold",
+      "type": "Decimal"
+    },
+    {
+      "default": {},
+      "desc": "Optional covariance used only by codependence=custom_cov. Risk is then estimated from the returns: it cannot be combined with moments.covariance or a connected covariance. With no separate clustering matrix, custom_cov uses the supplied risk covariance. Expected-return estimates are invalid here.",
+      "id": "clustering_moments",
+      "name": "Separate Clustering Moments",
+      "type": "PortfolioMoments"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "weight",
+      "name": "Weight",
+      "semantic": "Percent",
+      "type": "Decimal"
+    },
+    {
+      "id": "cluster",
+      "name": "Cluster",
+      "semantic": "Unspecified",
+      "type": "Decimal"
+    },
+    {
+      "id": "num_clusters",
+      "name": "Number of Clusters",
+      "semantic": "Unspecified",
+      "type": "Decimal"
+    }
+  ],
+  "package": "PortfolioAllocation",
+  "periodOptionIds": [
+    "lookback"
+  ],
+  "semanticContracts": [
+    "RollingPortfolio"
+  ]
+}

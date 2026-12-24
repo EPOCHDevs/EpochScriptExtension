@@ -1,0 +1,97 @@
+{
+  "category": "Portfolio",
+  "dataLengthPolicy": "Rolling",
+  "desc": "Equal Risk Contribution allocation: target normalized shares w_i*(Sigma*w)_i/(w'Sigma*w)=1/N, solved as one convex problem. A binding max_weight cap may prevent exact equality. weight is the allocation; risk_contribution reports normalized held-weight contributions against trailing covariance and can drift between rebalances. These diagnostics are not realized account P&L.",
+  "id": "risk_parity",
+  "inputs": [
+    {
+      "desc": "One column per asset; each column is that asset's return series.",
+      "id": "SLOT",
+      "name": "Asset Returns",
+      "semantic": "Return",
+      "type": "Decimal"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": true,
+  "kind": "transform",
+  "name": "Risk Parity",
+  "nullPolicy": {
+    "input": "Allow",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 252,
+      "desc": "Bars of history used to estimate the covariance / return inputs to the optimizer. More observations than assets are needed for full-rank sample covariance; not every allocation method requires inversion.",
+      "id": "lookback",
+      "min": 20,
+      "name": "Lookback Period",
+      "type": "Integer"
+    },
+    {
+      "default": 21,
+      "desc": "Bars between rebalance points. Weights are recomputed every `step_size` bars and held constant between rebalances.",
+      "id": "step_size",
+      "max": 252,
+      "min": 1,
+      "name": "Rebalance Frequency",
+      "type": "Integer"
+    },
+    {
+      "default": "Rolling",
+      "desc": "Rolling uses a fixed-size prior-observation window; Expanding uses cumulative prior history after the initial window. Full is not a supported allocation mode.",
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "WindowType"
+    },
+    {
+      "default": 1.0,
+      "desc": "Maximum computed allocation weight per asset under the default constraint path. One leaves the usual fully invested long-only allocation uncapped. A lower cap does not add assets; an infeasible budget fails. Use an explicit mandate for its supported signed/other bounds.",
+      "id": "max_weight",
+      "max": 1.0,
+      "min": 0.01,
+      "name": "Maximum Weight",
+      "type": "Decimal"
+    },
+    {
+      "default": 1000,
+      "desc": "Maximum iterations of the convex solver at each rebalance.",
+      "id": "max_iter",
+      "max": 10000,
+      "min": 100,
+      "name": "Max Iterations",
+      "type": "Integer"
+    },
+    {
+      "default": 1e-08,
+      "desc": "Absolute and relative gap at which the convex solver stops. A smaller value gives risk contributions closer to equal; max_weight is part of the same solve.",
+      "id": "tol",
+      "max": 0.0001,
+      "min": 1e-12,
+      "name": "Tolerance",
+      "type": "Decimal"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "weight",
+      "name": "Weight",
+      "semantic": "Percent",
+      "type": "Decimal"
+    },
+    {
+      "id": "risk_contribution",
+      "name": "Risk Contribution",
+      "semantic": "Percent",
+      "type": "Decimal"
+    }
+  ],
+  "package": "PortfolioAllocation",
+  "periodOptionIds": [
+    "lookback"
+  ],
+  "semanticContracts": [
+    "RollingPortfolio"
+  ]
+}

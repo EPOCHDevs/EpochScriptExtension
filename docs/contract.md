@@ -30,6 +30,8 @@ another. Calls that should run at the same time need a connection each.
 
 `versions` names every library that can change a result.
 
+A transform whose libraries are not installed is not in the list, and calling it is `unknown_transform`.
+
 ### `POST /v1/check`
 
 Asks whether a transform accepts these options. The compiler calls it, so an author sees the
@@ -45,7 +47,12 @@ The answer is `{"accepted": true}`, or the error `options_refused`.
 The caller sends **every** option the metadata declares, defaults included. A missing or an unknown
 option is `bad_request`: it means the two sides hold different metadata, and the server does not
 guess. Whole numbers may be sent as `100` or `100.0`. A `Duration` is `{"rows": 21}` or
-`{"nanoseconds": 604800000000000}`.
+`{"nanoseconds": 604800000000000}`. A `List` is a JSON array of numbers or of text, as its `elementType`
+says.
+
+`PortfolioMandate`, `PortfolioMoments` and `PortfolioRiskParameters` are JSON objects, with the fields that
+`src/epochscript_extension/portfolio_options.py` lists. A field that is absent or null has its default.
+An unknown field is `bad_request`, except `_type` and `_kind`, which are the engine's own.
 
 ### `POST /v1/execute`
 
@@ -63,6 +70,7 @@ guess. Whole numbers may be sent as `100` or `100.0`. A `Duration` is `{"rows": 
   them. A slot that takes several values has several columns, or one tuple column.
 * `times` names the input column with the time of each row. The caller sends it when a `Duration`
   option is a length of time. The rows are in time order and no two have the same time.
+* `assets` and `tuple_fields` come with a transform that gets [all assets at once](#all-assets-at-once).
 * Both paths are absolute and inside the exchange directory. The caller chooses them, creates the
   folder, and deletes both files afterwards.
 
@@ -96,20 +104,29 @@ The server never returns an index and never invents one.
 | `Boolean` | `bool` |
 | `String` | `utf8` |
 | `Timestamp` | `timestamp[ns, UTC]` |
-| `NumericTuple` | `struct` of `float64` fields `$0`, `$1`, and so on |
+| `NumericTuple` | `struct` of `float64` fields. They are `$0`, `$1`, and so on, unless the metadata says how an option names them |
 
 A transform whose metadata declares any other output type cannot be served by version 1.
 
 ### All assets at once
 
 A transform whose metadata has `isCrossSectional` gets every asset in one call. Each input column is
-then a `fixed_size_list` of `float64`: one list for each row, one place in it for each asset. The
-assets are in the same order in every column, and their names are not sent. An asset without a value
-is a null inside the list. The list itself is never null. A slot that takes several values has one
-such column for each.
+then a `fixed_size_list` of `float64`: one list for each row, one place in it for each asset. An asset
+without a value is a null inside the list. The list itself is never null. A slot that takes several
+values, or a tuple, has one such column for each.
 
-An output with a value for each asset comes back the same way, in the same order. Any other output
-has one value for each row, as above.
+The request has two more fields:
+
+```json
+{"assets": ["AAPL", "MSFT"], "tuple_fields": {"covariance": ["AAPL", "MSFT"]}}
+```
+
+* `assets` names the assets, in the order they have in every column.
+* `tuple_fields` names the places of each slot that gets a tuple, in the order of the slot's columns. It
+  is left out when no slot does. Every asset's tuple has the same places.
+
+An output with a value for each asset comes back the same way, in the same order. If it is a
+`NumericTuple`, each place in the list is a struct. Any other output has one value for each row, as above.
 
 ## Saved models
 

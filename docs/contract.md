@@ -45,6 +45,9 @@ other transform when it starts, from this answer saved to a file:
   must be a package name the engine has, and `select` one of its option lists. The files in
   `src/epochscript_extension/metadata/` show names that work. A new package name or option list needs a
   change in the engine first.
+* A transform with a `window_type` option of the list `WindowType` also says what `Full` gives, in
+  `windowPresentation`: `FullScalar` (one value), `RowPreserving` (one value on every row) or
+  `FullUnsupported` (the transform refuses it). The engine does not start without it.
 
 Save a new file after every change of this package or its libraries. The file names their versions, so its
 hash changes with them.

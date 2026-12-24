@@ -3,9 +3,6 @@
   "package": "TimeSeriesForecasting",
   "kind": "transform",
   "internalUse": false,
-  "semanticContracts": [
-    "RollingTimeSeries"
-  ],
   "modelCapabilities": [
     "FitCapable",
     "ObservedInference",

@@ -6,6 +6,7 @@
   "name": "KPSS Test",
   "desc": "Rolling KPSS test for stationarity. Its null hypothesis is that the series is stationary, the opposite of adf, so the two are read together: adf rejects and kpss does not when a series is stationary. The p-value comes from a table that ends at 0.01 and 0.10, and is cut off there.",
   "dataLengthPolicy": "All",
+  "windowPresentation": "FullScalar",
   "periodOptionIds": [
     "window"
   ],

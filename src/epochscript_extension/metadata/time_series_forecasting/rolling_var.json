@@ -3,9 +3,6 @@
   "package": "TimeSeriesForecasting",
   "kind": "transform",
   "internalUse": false,
-  "semanticContracts": [
-    "RollingTimeSeries"
-  ],
   "modelCapabilities": [
     "FitCapable",
     "ObservedInference",
@@ -30,6 +27,16 @@
       "id": "SLOT",
       "name": "Series",
       "type": "NumericTuple"
+    }
+  ],
+  "tuple_output_specs": [
+    {
+      "id": "forecast",
+      "size": "num_vars"
+    },
+    {
+      "id": "forecast_error",
+      "size": "num_vars"
     }
   ],
   "outputs": [

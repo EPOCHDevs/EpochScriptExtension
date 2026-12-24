@@ -82,6 +82,9 @@ its caller closes the connection or dies, and when the server dies.
    its `implementationId` and `payloadFormat` must name this package's implementation, not the engine's.
 
 Nothing needs registering. The server refuses to start when a model has no metadata or the reverse.
+An engine that was not built with the transform learns it when it starts:
+[How an engine learns a new transform](docs/contract.md#how-an-engine-learns-a-new-transform) says how, and
+which `package` and `select` names it accepts.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says what a pull request needs.
 

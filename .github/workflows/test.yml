@@ -28,6 +28,7 @@ jobs:
           cache-dependency-path: pyproject.toml
       - run: |
           python -m pip install --only-binary=:all: uv
-          python -m uv pip install --system --only-binary :all: --override portfolio-overrides.txt --editable '.[test,portfolio]'
+          python -m uv pip install --system --only-binary :all: --override portfolio-overrides.txt --extra test --extra portfolio --requirements pyproject.toml
+          python -m pip install --only-binary=:all: --no-deps --editable .
       # In the user's session, so that the control group tests run instead of being skipped.
       - run: systemd-run --user --scope --quiet python -m pytest

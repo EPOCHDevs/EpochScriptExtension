@@ -1,4 +1,4 @@
-"""Models that misbehave on purpose. Loaded by the tests only, with `--models probe_models`."""
+"""Models that misbehave on purpose. The tests' servers alone have it installed."""
 
 import os
 import signal

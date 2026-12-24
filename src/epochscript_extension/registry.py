@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import importlib
+import importlib.metadata
 import inspect
 import json
 import pkgutil
@@ -18,8 +19,20 @@ from .skills import skill_files
 
 BUILT_IN = "epochscript_extension"
 
+# An installed package that has models names itself under this entry point group in its pyproject.toml.
+GROUP = "epochscript_extension.models"
+
 # The libraries of the `portfolio` extra. A server without them does not serve the models that use them.
 OPTIONAL = {"cvxpy", "pypfopt", "riskfolio"}
+
+
+def installed_packages() -> tuple[str, ...]:
+    """The built-in package, then every other installed package that has models.
+
+    What is installed decides alone, so every server of one installation serves the same transforms.
+    """
+    added = {entry.value for entry in importlib.metadata.entry_points(group=GROUP)}
+    return BUILT_IN, *sorted(added)
 
 
 @dataclasses.dataclass(frozen=True)

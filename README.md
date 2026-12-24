@@ -61,8 +61,6 @@ epochscript-extension serve --socket /tmp/models.sock --exchange-dir /var/tmp/ep
 Tables pass through files in the exchange directory, so it belongs on local scratch disk.
 
 * `--threads` sets the compute threads for each worker (default 1).
-* `--models PACKAGE` serves another package's models next to the built-in ones. See
-  [Serve your own models](#serve-your-own-models).
 * `--study-groups DIR` counts each worker's memory and processor time against the study that called
   it. `DIR` holds one control group for each study. A worker joins its caller's group before it
   computes, and a caller outside every group cannot execute.
@@ -102,8 +100,19 @@ PREFIX = "acme_"  # every transform id starts with it
 VERSION = "1.0.0"  # reported next to the versions of the libraries
 ```
 
-Install it in the same environment and start the server with `--models acme_models`. The server refuses to
-start when an id lacks the prefix, or when any other package has an id with that prefix.
+Its `pyproject.toml` names it as a package with models, and includes the files that are not Python:
+
+```toml
+[project.entry-points."epochscript_extension.models"]
+acme = "acme_models"
+
+[tool.setuptools.package-data]
+acme_models = ["metadata/**/*.json", "skills/**/*.md"]
+```
+
+Install it in the same environment. Every server started from there then serves its models next to the built-in
+ones, and `epochscript-extension metadata` lists them. The server refuses to start when an id lacks the prefix,
+or when any other package has an id with that prefix.
 
 ## Tests
 

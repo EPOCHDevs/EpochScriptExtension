@@ -21,18 +21,20 @@ class Server:
         self.exchange = folder / "exchange"
         self.pid_file = folder / "worker.pid"
         self.log = folder / "server.log"
+        self.packages = folder / "packages"
+        declare(self.packages, "probe_models")
         self.start()
 
     def start(self) -> None:
         environment = os.environ | {
-            "PYTHONPATH": f"{ROOT / 'src'}:{ROOT / 'tests'}",
+            "PYTHONPATH": f"{ROOT / 'src'}:{ROOT / 'tests'}:{self.packages}",
             "PROBE_PID_FILE": str(self.pid_file),
         }
         with self.log.open("ab") as log:
             self.process = subprocess.Popen(
                 [
                     sys.executable, "-m", "epochscript_extension", "serve", "--socket", self.socket,
-                    "--exchange-dir", self.exchange, "--models", "probe_models", *self.arguments,
+                    "--exchange-dir", self.exchange, *self.arguments,
                 ],
                 env=environment,
                 stderr=log,
@@ -64,6 +66,14 @@ class Server:
         if self.process.poll() is None:
             self.process.terminate()
         self.process.wait(10)
+
+
+def declare(folder: Path, package: str) -> None:
+    """Say in `folder`, as installing `package` would, that it has models."""
+    installed = folder / f"{package}-1.dist-info"
+    installed.mkdir(parents=True)
+    (installed / "METADATA").write_text(f"Metadata-Version: 2.1\nName: {package}\nVersion: 1\n")
+    (installed / "entry_points.txt").write_text(f"[epochscript_extension.models]\n{package} = {package}\n")
 
 
 def wait_for(condition, seconds: float, message: str) -> float:

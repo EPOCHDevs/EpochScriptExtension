@@ -22,7 +22,7 @@ CHOICES = {"model_ref": "saved", "random_state": 7, "horizon": 5, "min_training_
 
 def call(service, folder, transform, values, **extra):
     metadata = REGISTRY.get(transform).metadata
-    options = {o["id"]: CHOICES.get(o["id"], o.get("default")) for o in metadata["options"]}
+    options = {o["id"]: CHOICES.get(o["id"], default(o)) for o in metadata["options"]}
     for option in metadata["options"]:
         if option.get("type") == "Duration":
             options[option["id"]] = {"rows": option["default"]}
@@ -31,7 +31,7 @@ def call(service, folder, transform, values, **extra):
     slots = {
         i["id"]: [f"{i['id']}_{place}" for place in range(width if i["type"] == "NumericTuple" else 1)]
         for i in metadata["inputs"]
-        if not i["id"].startswith("__") and i["id"] != kept
+        if not (i["id"].startswith("__") or i["id"] == kept or i.get("optional"))
     }
     if width > 1 and "SLOT" in slots:
         slots["SLOT"] = [f"SLOT_{place}" for place in range(width)]
@@ -41,7 +41,15 @@ def call(service, folder, transform, values, **extra):
         columns = {name: per_asset(column) for name, column in columns.items()}
     write_table(folder / "input.arrow", columns)
     request = execute_request(transform, folder, options) | {"inputs": slots}
+    if metadata.get("isCrossSectional"):
+        request["assets"] = [f"asset {place}" for place in range(ASSETS)]
     return service.execute(request | extra)
+
+
+def default(option):
+    """The engine sends a list or an object where the metadata leaves its default out."""
+    empty = [] if option.get("type") == "List" else {} if option.get("type", "").startswith("Portfolio") else None
+    return option.get("default", empty)
 
 
 def per_asset(column):

@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 
 from .errors import BadRequest, OptionsRefused
+from .portfolio_options import LISTS, OBJECTS
 
 
 def normalise(metadata: Mapping[str, Any], sent: Mapping[str, Any]) -> dict[str, Any]:
@@ -60,6 +61,10 @@ def _value(transform: str, option: Mapping[str, Any], value: Any) -> Any:
 
     if kind == "Duration":
         return _duration(transform, name, value)
+
+    read = LISTS.get(option.get("elementType")) if kind == "List" else OBJECTS.get(kind)
+    if read:
+        return read(value, f"{transform}: {name}")
 
     raise BadRequest(f"{transform}: option '{name}' has a type this package cannot read: {kind}")
 

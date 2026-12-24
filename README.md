@@ -24,6 +24,9 @@ acceptable, and asks for a result. [docs/contract.md](docs/contract.md) describe
 | `hmm`, `hmm_smooth`, `hmm_full_sample`, `hmm_fit`, `hmm_infer`, `hmm_forecast`, `hmm_predictive_score` | hmmlearn `GaussianHMM` |
 | `dbscan`, `dbscan_full_sample` | scikit-learn `DBSCAN` |
 | `pca`, `pca_full_sample` | scikit-learn `PCA` |
+| `min_variance`, `min_semivariance`, `min_cvar`, `max_sharpe`, `max_diversification` | cvxpy, solved by Clarabel |
+| `risk_parity`, `risk_budgeting`, `hrp`, `herc` | Riskfolio-Lib |
+| `black_litterman` | PyPortfolioOpt `BlackLittermanModel`, then cvxpy |
 | `ml_zscore`, `ml_zscore_full_sample` | scikit-learn `StandardScaler` |
 | `ml_minmax`, `ml_minmax_full_sample` | scikit-learn `MinMaxScaler` |
 | `ml_robust`, `ml_robust_full_sample` | scikit-learn `RobustScaler` |
@@ -35,6 +38,17 @@ Linux only, with Python 3.11 or later.
 ```bash
 python -m pip install .
 ```
+
+The portfolio allocators need more libraries. They are an optional extra, and a server without them serves
+every other transform:
+
+```bash
+uv pip install --override portfolio-overrides.txt '.[portfolio]'
+```
+
+The override leaves out one package that Riskfolio-Lib lists but never uses, because of that package's
+licence. [`portfolio-overrides.txt`](portfolio-overrides.txt) says more. pip has no such option, so this
+step needs [uv](https://docs.astral.sh/uv/).
 
 ```bash
 mkdir -p /var/tmp/epochscript-extension
@@ -71,7 +85,7 @@ Nothing needs registering. The server refuses to start when a model has no metad
 ## Tests
 
 ```bash
-python -m pip install --editable '.[test]'
+uv pip install --override portfolio-overrides.txt --editable '.[test,portfolio]'
 python -m pytest
 ```
 

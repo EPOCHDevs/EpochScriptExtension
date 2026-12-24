@@ -1,0 +1,3 @@
+# Riskfolio-Lib lists vectorbt as a requirement but never imports it. Vectorbt's licence adds a condition
+# (Commons Clause) that this package does not want to pass on, so nothing installs it.
+vectorbt ; python_version < '0'

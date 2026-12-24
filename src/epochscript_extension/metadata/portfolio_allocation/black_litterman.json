@@ -1,0 +1,393 @@
+{
+  "category": "Portfolio",
+  "dataLengthPolicy": "Rolling",
+  "desc": "Black-Litterman with named supplied moments, market/equal/zero or explicit priors, arbitrary fixed or connected multiple views and full uncertainty. Prior/view returns are annual; moments inputs and emitted posterior covariance are per observation. Main weights honor the named mandate using tangency or quadratic utility. Outputs distinguish tradeable, raw and normalized reverse-opt weights. Standard no-view posterior preserves its prior; historical blending remains explicit.",
+  "id": "black_litterman",
+  "inputs": [
+    {
+      "desc": "One column per asset; each column is that asset's return series.",
+      "id": "returns",
+      "name": "Asset Returns",
+      "semantic": "Return",
+      "type": "Decimal"
+    },
+    {
+      "desc": "Optional per-asset loadings for one view that may vary at each rebalance. Use signed loadings for a relative view and zero for unaffected assets. All-zero means no active view. Use asset_order/view_loadings/view_returns for multiple simultaneous matrix views; the two interfaces are mutually exclusive.",
+      "id": "view",
+      "name": "View Loadings (P)",
+      "optional": true,
+      "semantic": "Ratio",
+      "type": "Decimal"
+    },
+    {
+      "desc": "Cross-sectional per-asset market-cap / equilibrium portfolio w_mkt that seeds the implied equilibrium return π = δΣ·w_mkt. Raw market caps are accepted — values are clamped ≥0 and normalized to sum 1 at each rebalance bar. Same asset-column shape as returns. Omit (or an all-zero bar) for the equal-weight market-cap proxy. Wire from a market-cap field cross-sectionally.",
+      "id": "market_weights",
+      "name": "Market / Equilibrium Weights",
+      "optional": true,
+      "semantic": "Percent",
+      "type": "Decimal"
+    },
+    {
+      "desc": "Per-asset prior expected returns in per-observation decimal units, read at each decision and annualized once. Alternative to fixed moments.expected_returns or annual prior_returns; null means not ready.",
+      "id": "expected_returns",
+      "name": "Expected Returns",
+      "optional": true,
+      "semantic": "Return",
+      "type": "Decimal"
+    },
+    {
+      "desc": "Each asset column contains a complete covariance row. Inner names must match asset identities, or supply moments.covariance_assets for positional tuples. Read at the decision row; null members yield a null allocation.",
+      "id": "covariance",
+      "name": "Covariance Rows",
+      "optional": true,
+      "semantic": "Unspecified",
+      "type": "NumericTuple"
+    },
+    {
+      "desc": "Per-asset numeric tuple of K view loadings, in explicit view_order. Can vary at each decision; alternative to fixed view_loadings.",
+      "id": "view_loadings",
+      "name": "View Loadings",
+      "optional": true,
+      "semantic": "Unspecified",
+      "type": "NumericTuple"
+    },
+    {
+      "desc": "Shared K annual view expected returns, in view_order; broadcast the same values across active assets. Alternative to fixed view_returns.",
+      "id": "view_returns",
+      "name": "View Returns",
+      "optional": true,
+      "semantic": "Unspecified",
+      "type": "NumericTuple"
+    },
+    {
+      "desc": "Shared K confidence values in [0,1], in view_order. Alternative to fixed confidences or any explicit view covariance.",
+      "id": "view_confidences",
+      "name": "View Confidences",
+      "optional": true,
+      "semantic": "Unspecified",
+      "type": "NumericTuple"
+    },
+    {
+      "desc": "Shared K*K annual view-uncertainty covariance, row-major in view_order on both axes. Alternative to fixed covariance or any confidences.",
+      "id": "view_covariance",
+      "name": "View Covariance",
+      "optional": true,
+      "semantic": "Unspecified",
+      "type": "NumericTuple"
+    }
+  ],
+  "internalUse": false,
+  "isCrossSectional": true,
+  "kind": "transform",
+  "name": "Black-Litterman",
+  "nullPolicy": {
+    "input": "Allow",
+    "output": "Allow"
+  },
+  "options": [
+    {
+      "default": 252,
+      "desc": "Bars of history used to estimate the covariance / return inputs to the optimizer. More observations than assets are needed for full-rank sample covariance; not every allocation method requires inversion.",
+      "id": "lookback",
+      "min": 20,
+      "name": "Lookback Period",
+      "type": "Integer"
+    },
+    {
+      "default": 21,
+      "desc": "Bars between rebalance points. Weights are recomputed every `step_size` bars and held constant between rebalances.",
+      "id": "step_size",
+      "max": 252,
+      "min": 1,
+      "name": "Rebalance Frequency",
+      "type": "Integer"
+    },
+    {
+      "default": "Rolling",
+      "desc": "Rolling uses a fixed-size prior-observation window; Expanding uses cumulative prior history after the initial window. Full is not a supported allocation mode.",
+      "id": "window_type",
+      "name": "Window Type",
+      "select": "WindowType"
+    },
+    {
+      "default": 1.0,
+      "desc": "Maximum computed allocation weight per asset under the default constraint path. One leaves the usual fully invested long-only allocation uncapped. A lower cap does not add assets; an infeasible budget fails. Use an explicit mandate for its supported signed/other bounds.",
+      "id": "max_weight",
+      "max": 1.0,
+      "min": 0.01,
+      "name": "Maximum Weight",
+      "type": "Decimal"
+    },
+    {
+      "default": "hist",
+      "desc": "hist: sample; semi: mean-centered downside covariance; ewma1/2: adjusted/recursive exponential; ledoit/oas/shrunk: population shrinkage; gl: five-fold GraphicalLassoCV; jlogo: planar graph covariance; fixed/spectral/shrink: Marchenko-Pastur noise filtering; gerber1/2: robust co-movement. This semi estimator is distinct from exact portfolio semivariance.",
+      "id": "covariance_method",
+      "name": "Covariance Estimator",
+      "select": "PortfolioCovarianceMethod"
+    },
+    {
+      "default": 0.94,
+      "desc": "Strictly between zero and one. Only ewma1/ewma2; older observations receive geometrically decreasing weight.",
+      "id": "covariance_decay",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "Covariance Decay",
+      "type": "Decimal"
+    },
+    {
+      "default": 0.1,
+      "desc": "shrunk: weight of the isotropic population-covariance target. shrink: retained fraction of off-diagonal noise covariance. Ledoit/OAS estimate their own coefficient.",
+      "id": "covariance_shrinkage",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "Covariance Shrinkage",
+      "type": "Decimal"
+    },
+    {
+      "default": 0.01,
+      "desc": "Positive Gaussian KDE bandwidth for fixed/spectral/shrink noise-eigenvalue fitting.",
+      "id": "covariance_bandwidth",
+      "min": 0.0,
+      "name": "Noise Fit Bandwidth",
+      "type": "Decimal"
+    },
+    {
+      "default": false,
+      "desc": "For fixed/spectral/shrink only: subtract leading original correlation components after filtering. Invalid or indefinite resulting covariance fails explicitly; no hidden PSD repair.",
+      "id": "covariance_detone",
+      "name": "Remove Market Components",
+      "type": "Boolean"
+    },
+    {
+      "default": 1,
+      "desc": "Number of leading original correlation components removed when detoning. Must be below the active asset count.",
+      "id": "covariance_market_components",
+      "min": 1,
+      "name": "Market Components",
+      "type": "Integer"
+    },
+    {
+      "default": 0.5,
+      "desc": "Strictly between zero and one; Gerber1/2 marginal-standard-deviation threshold. Independent of HERC clustering gs_threshold.",
+      "id": "covariance_gerber_threshold",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "Covariance Gerber Threshold",
+      "type": "Decimal"
+    },
+    {
+      "default": 0.05,
+      "desc": "Positive prior covariance scale tau in (0,1]. Standard view update uses tau*Sigma; no-view expected returns retain the prior. Only historical_prior_blend=true uses the legacy (prior+tau*historical_mean)/(1+tau) rule.",
+      "id": "tau",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "Prior Uncertainty",
+      "type": "Decimal"
+    },
+    {
+      "default": 2.5,
+      "desc": "Coefficient δ in the implied equilibrium return π = δΣw_eq.",
+      "id": "risk_aversion",
+      "min": 0.0,
+      "name": "Risk Aversion",
+      "type": "Decimal"
+    },
+    {
+      "default": 252.0,
+      "desc": "Scales per-bar covariance and returns to annual units. 252 daily, 52 weekly, 12 monthly. MUST match the input bar frequency — wrong annualization breaks the equilibrium return calculation.",
+      "id": "annualization",
+      "min": 1.0,
+      "name": "Annualization Factor",
+      "type": "Decimal"
+    },
+    {
+      "default": 0.0,
+      "desc": "The explicit view's annualised expected return Q (the right-hand side of P·μ = Q). Only used when a `view` input is connected. E.g. a +5% absolute view → 0.05. For a relative long/short view it is the expected spread.",
+      "id": "view_return",
+      "name": "View Expected Return (Q)",
+      "type": "Decimal"
+    },
+    {
+      "default": 0.5,
+      "desc": "Confidence in [0,1] for the dynamic single view. Zero ignores that view; one uses zero view uncertainty. Idzorek intermediate uncertainty is ((1-c)/c)*tau*P*Sigma*P'.",
+      "id": "view_confidence",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "View Confidence",
+      "type": "Decimal"
+    },
+    {
+      "default": [],
+      "desc": "Exact asset-column identities for fixed P columns or fixed annual prior_returns. Fixed P may name a subset; fixed priors must cover the full universe. Dynamic P uses the actual asset columns.",
+      "elementType": "String",
+      "id": "asset_order",
+      "name": "Asset Order",
+      "type": "List"
+    },
+    {
+      "default": [],
+      "desc": "Fixed row-major K-by-N loadings, N=len(asset_order). Pair with fixed or connected Q. Alternative to the connected per-asset view_loadings tuples; never supply both.",
+      "elementType": "Numeric",
+      "id": "view_loadings",
+      "name": "View Loadings",
+      "type": "List"
+    },
+    {
+      "default": [],
+      "desc": "Fixed K annual view expected returns, in declared view order. Alternative to connected view_returns; never supply both.",
+      "elementType": "Numeric",
+      "id": "view_returns",
+      "name": "View Returns",
+      "type": "List"
+    },
+    {
+      "default": [],
+      "desc": "Fixed K confidences in [0,1]; zero explicitly disables a view. Alternative to connected confidences or any explicit view covariance.",
+      "elementType": "Numeric",
+      "id": "view_confidences",
+      "name": "View Confidences",
+      "type": "List"
+    },
+    {
+      "default": [],
+      "desc": "Fixed row-major K-by-K annual view-uncertainty covariance. Must be symmetric PSD; may be correlated. Alternative to connected covariance or any confidence inputs/options.",
+      "elementType": "Numeric",
+      "id": "view_covariance",
+      "name": "View Covariance",
+      "type": "List"
+    },
+    {
+      "default": [],
+      "desc": "Fixed complete annual prior vector in asset_order. Alternative to per-observation moments.expected_returns or connected expected_returns. Explicit priors override market mode; equal/zero modes cannot be combined with them.",
+      "elementType": "Numeric",
+      "id": "prior_returns",
+      "name": "Prior Returns",
+      "type": "List"
+    },
+    {
+      "default": false,
+      "desc": "false is standard no-view prior preservation. true explicitly reproduces the legacy historical-mean blend when no view is active; it is a different prior model.",
+      "id": "historical_prior_blend",
+      "name": "Historical Prior Blend",
+      "type": "Boolean"
+    },
+    {
+      "default": false,
+      "desc": "false allocates using the supplied rolling prior covariance. true uses the full Black-Litterman posterior covariance, Sigma + tau*Sigma - tau*Sigma*P'*(P*tau*Sigma*P'+Omega)^-1*P*tau*Sigma.",
+      "id": "use_posterior_covariance",
+      "name": "Use Posterior Covariance",
+      "type": "Boolean"
+    },
+    {
+      "default": false,
+      "desc": "false maximizes the Sharpe ratio above risk_free_rate. true maximizes posterior expected return minus risk_aversion/2 times portfolio variance under the same full-investment and position constraints.",
+      "id": "maximize_quadratic_utility",
+      "name": "Maximize Quadratic Utility",
+      "type": "Boolean"
+    },
+    {
+      "default": 0.0,
+      "desc": "Annual risk-free rate used in the Sharpe numerator (μ − rf).",
+      "id": "risk_free_rate",
+      "name": "Risk-Free Rate",
+      "type": "Decimal"
+    },
+    {
+      "default": {},
+      "desc": "Named bounds, net investment and linear exposures. Defaults to long-only full investment; a nondefault mandate cannot be combined with a nondefault max_weight. Market-neutral mandates are supported by minimum variance, not tangency objectives.",
+      "id": "mandate",
+      "name": "Portfolio Mandate",
+      "type": "PortfolioMandate"
+    },
+    {
+      "default": {},
+      "desc": "Optional named per-observation prior expected returns and covariance, or connected expected_returns/covariance. Prior estimates are annualized once. Fixed prior_returns remains an annual alternative; conflicting prior sources are rejected.",
+      "id": "moments",
+      "name": "Supplied Moments",
+      "type": "PortfolioMoments"
+    },
+    {
+      "default": [],
+      "desc": "Required unique ordered view identities whenever any matrix-view component is connected. Defines P/Q/confidence axes and row-major covariance axes; optional for fully fixed matrix views.",
+      "elementType": "String",
+      "id": "view_order",
+      "name": "View Identities",
+      "type": "List"
+    },
+    {
+      "default": "market",
+      "desc": "market uses risk_free_rate + risk_aversion*annual_covariance*market_weights unless an explicit prior is supplied. equal is the reference equal-return prior (each annual expected return is 1/N), not equal market weights. zero specifies zero annual expected returns.",
+      "id": "prior_mode",
+      "name": "Prior Mode",
+      "select": "BlackLittermanPrior"
+    },
+    {
+      "default": false,
+      "desc": "Explicit opt-in to materialize the N-by-N covariance row relation. Values use per-observation units for downstream allocators. Off avoids O(T*N*N) data storage.",
+      "id": "emit_posterior_covariance",
+      "name": "Emit Posterior Covariance",
+      "type": "Boolean"
+    },
+    {
+      "default": [],
+      "desc": "Required explicit unique asset identities when emitting posterior covariance. Seals tuple field names/arity before data load. Must include every runtime portfolio asset; extra declared assets remain null. Disabled output is a statically empty tuple.",
+      "elementType": "String",
+      "id": "posterior_covariance_assets",
+      "name": "Posterior Covariance Asset Axis",
+      "type": "List"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "weight",
+      "name": "Weight",
+      "semantic": "Percent",
+      "type": "Decimal"
+    },
+    {
+      "id": "posterior_return",
+      "name": "Posterior Expected Return",
+      "semantic": "Return",
+      "type": "Decimal"
+    },
+    {
+      "id": "equilibrium_return",
+      "name": "Equilibrium Return (π)",
+      "semantic": "Return",
+      "type": "Decimal"
+    },
+    {
+      "id": "prior_weight",
+      "name": "Prior (Market) Weight",
+      "semantic": "Percent",
+      "type": "Decimal"
+    },
+    {
+      "id": "posterior_weight",
+      "name": "Posterior Weight (reverse-opt)",
+      "semantic": "Percent",
+      "type": "Decimal"
+    },
+    {
+      "desc": "Reference bl_weights: raw posterior weights normalized by their net sum. Unconstrained; may violate the tradeable mandate. Null if the net sum is numerically zero.",
+      "id": "normalized_posterior_weight",
+      "name": "Normalized Reverse-Optimization Weight",
+      "semantic": "Percent",
+      "type": "Decimal"
+    },
+    {
+      "desc": "Covariance row per asset in per-observation units, named by posterior_covariance_assets for direct downstream use. Requires emission opt-in and an explicit axis; disabled output is a sealed empty tuple. Missing asset cells remain null.",
+      "id": "posterior_covariance",
+      "name": "Posterior Covariance Rows",
+      "semantic": "Unspecified",
+      "type": "NumericTuple"
+    }
+  ],
+  "package": "PortfolioAllocation",
+  "periodOptionIds": [
+    "lookback"
+  ],
+  "semanticContracts": [
+    "RollingPortfolio"
+  ]
+}

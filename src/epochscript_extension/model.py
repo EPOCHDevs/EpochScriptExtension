@@ -1,10 +1,10 @@
 """What a model implements: `check` its options and `execute` on one table.
 
-A model never sees graph names or asset names. It gets the input columns by slot id and returns the
-output columns by output id, as its metadata names them.
+A model never sees graph names. It gets the input columns by slot id and returns the output columns by
+output id, as its metadata names them.
 
 A cross-sectional model gets all assets in one call. Each input has a second axis for the assets, in
-the same order everywhere, and so has each output with a value for each asset.
+the order of `assets`, and so has each output with a value for each asset.
 """
 
 from __future__ import annotations
@@ -38,6 +38,8 @@ class Inputs:
     saved: Mapping[str, Any] | None = None  # the fitted state, for a transform that uses a saved model
     held_out: bool = False  # with a saved model: every row is after the rows it was fitted on
     times: np.ndarray | None = None  # when each row is, sent when an option is a length of time
+    assets: Sequence[str] = ()  # the name of each asset, for a cross-sectional model
+    tuple_fields: Mapping[str, Sequence[str]] = dataclasses.field(default_factory=dict)  # by slot
 
     @property
     def num_rows(self) -> int:
@@ -63,6 +65,10 @@ class Inputs:
             raise BadRequest(f"slot '{slot}' needs at least one column")
         return np.stack(columns, axis=-1)
 
+    def at(self, slot: str, row: int) -> np.ndarray:
+        """`features` of one row, without reading the others."""
+        return dataclasses.replace(self, table=self.table.slice(row, 1)).features(slot)[0]
+
 
 def _numbers(column: pa.Array | pa.ChunkedArray) -> np.ndarray:
     if pa.types.is_fixed_size_list(column.type):  # one number for each asset
@@ -75,10 +81,12 @@ def _numbers(column: pa.Array | pa.ChunkedArray) -> np.ndarray:
 @dataclasses.dataclass(frozen=True)
 class Outputs:
     rows: Rows
-    # Output id -> values. NaN means missing. A tuple output has a second axis for its places, and an
-    # output with a value for each asset has one for the assets.
+    # Output id -> values. NaN means missing. An output with a value for each asset has a second axis for
+    # the assets, and a tuple output has a last axis for its places.
     columns: Mapping[str, np.ndarray | pa.Array]
     warnings: Sequence[str] = ()  # shown to the author; the study goes on
+    # The name of each place in a tuple output. Places without names are $0, $1, and so on.
+    tuple_fields: Mapping[str, Sequence[str]] = dataclasses.field(default_factory=dict)
 
 
 @dataclasses.dataclass(frozen=True)

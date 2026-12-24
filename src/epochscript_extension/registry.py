@@ -14,6 +14,7 @@ from typing import Any
 
 from .errors import UnknownTransform
 from .model import Model
+from .skills import skill_files
 
 BUILT_IN = "epochscript_extension"
 
@@ -30,13 +31,15 @@ class Entry:
 class Registry:
     """Every served transform. A model without metadata, or metadata without a model, is an error.
 
-    `versions` has the version of each package that was added to the built-in one.
+    `versions` has the version of each package that was added to the built-in one, and `skills` the texts
+    about the served transforms.
     """
 
     def __init__(self, packages: Iterable[str] = (BUILT_IN,)) -> None:
         self._entries: dict[str, Entry] = {}
         self._left_out: dict[str, set[str]] = {}
         self.versions: dict[str, str] = {}
+        self.skills: list[Mapping[str, Any]] = []
         for package in packages:
             self._load(package)
 
@@ -58,6 +61,15 @@ class Registry:
             self._name(package, models.keys())
         for name, model in models.items():
             self._entries[name] = Entry(model, metadata[name])
+        self._add_skills(package)
+
+    def _add_skills(self, package: str) -> None:
+        """A text about a transform this server had to leave out stays out too."""
+        for skill in skill_files(package):
+            if any((skill["package"], skill["id"]) == (other["package"], other["id"]) for other in self.skills):
+                raise RuntimeError(f"{package}: another package has the skill {skill['package']}/{skill['id']}")
+            if not self._left_out.keys() & set(skill["transforms"]):
+                self.skills.append(skill)
 
     def _name(self, package: str, added: Iterable[str]) -> None:
         """An added package says which prefix its transforms have, so that no id can pass for one of ours."""

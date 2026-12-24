@@ -81,6 +81,10 @@ its caller closes the connection or dies, and when the server dies.
    saved model finds that state in `inputs.saved`. `modelArtifact` in the metadata says which it is, and
    its `implementationId` and `payloadFormat` must name this package's implementation, not the engine's.
 
+4. For a transform the engine was not built with, write a text that says when and how to use it, as
+   `src/epochscript_extension/skills/<package>/<section>.md`. An agent that writes studies reads it. The
+   files that are there show the format. The example in it must be a complete script.
+
 Nothing needs registering. The server refuses to start when a model has no metadata or the reverse.
 An engine that was not built with the transform learns it when it starts:
 [How an engine learns a new transform](docs/contract.md#how-an-engine-learns-a-new-transform) says how, and
@@ -91,7 +95,7 @@ which `package` and `select` names it accepts.
 ## Serve your own models
 
 A company can keep its models in a package of its own, without changing this repository. The package has the
-same two folders, `metadata/` and `models/`, and its `__init__.py` has two settings:
+same folders, `metadata/`, `models/` and, if you want, `skills/`. Its `__init__.py` has two settings:
 
 ```python
 PREFIX = "acme_"  # every transform id starts with it

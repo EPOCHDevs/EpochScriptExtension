@@ -46,6 +46,7 @@ class Service:
             "contract": CONTRACT_VERSION,
             "versions": self._versions(),
             "transforms": self._registry.metadata(),
+            "skills": self._registry.skills,
         }
 
     def _versions(self) -> dict[str, str]:

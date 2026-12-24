@@ -23,15 +23,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     serve.add_argument(
         "--threads", type=int, default=1, help="compute threads for each worker (default 1)"
     )
-    metadata = commands.add_parser("metadata", help="print the answer to GET /v1/metadata, without a server")
-    for command in (serve, metadata):
-        command.add_argument(
-            "--models",
-            action="append",
-            default=[],
-            metavar="PACKAGE",
-            help="serve this package's models as well as the built-in ones; repeatable",
-        )
+    commands.add_parser("metadata", help="print the answer to GET /v1/metadata, without a server")
     serve.add_argument(
         "--study-groups",
         type=Path,
@@ -41,10 +33,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
     )
     options = parser.parse_args(arguments)
     if options.command == "metadata":
-        from .registry import BUILT_IN, Registry
+        from .registry import Registry, installed_packages
         from .service import describe
 
-        print(json.dumps(describe(Registry((BUILT_IN, *options.models))), allow_nan=False), end="")
+        print(json.dumps(describe(Registry(installed_packages())), allow_nan=False), end="")
         return 0
 
     logging.basicConfig(
@@ -57,14 +49,14 @@ def main(arguments: Sequence[str] | None = None) -> int:
     import pyarrow
 
     from .http import serve_connection
-    from .registry import BUILT_IN, Registry
+    from .registry import Registry, installed_packages
     from .service import Service
     from .study_groups import join_callers_group
     from .zygote import Zygote
 
     pyarrow.set_cpu_count(options.threads)
     options.exchange_dir.mkdir(parents=True, exist_ok=True)
-    service = Service(Registry((BUILT_IN, *options.models)), options.exchange_dir)
+    service = Service(Registry(installed_packages()), options.exchange_dir)
     service.metadata()  # fails here, not on the first study, when a library is missing
     groups = options.study_groups
     if groups is not None and not (groups / "cgroup.procs").exists():

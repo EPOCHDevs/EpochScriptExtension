@@ -30,7 +30,7 @@ another. Calls that should run at the same time need a connection each.
 }
 ```
 
-`versions` names every library that can change a result, and every package added with `--models`.
+`versions` names every library that can change a result, and every other installed package that has models.
 
 `skills` are texts that tell an agent when and how to use a transform. They come from the files
 `skills/<package>/<id>.md`, and `package` is the name of the folder an engine keeps its own texts in.

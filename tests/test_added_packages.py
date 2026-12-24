@@ -5,7 +5,9 @@ import sys
 
 import pytest
 
-from epochscript_extension.registry import BUILT_IN, Registry
+from epochscript_extension.__main__ import main
+from epochscript_extension.registry import BUILT_IN, Registry, installed_packages
+from running_server import declare
 
 MODEL = """
 from epochscript_extension.model import Model
@@ -46,6 +48,18 @@ def test_an_added_package_is_served_with_its_version(package):
     assert registry.get("acme_signal").metadata == {"id": "acme_signal"}
     assert registry.get("adf")
     assert registry.versions == {"acme": "2.1"}
+
+
+def test_an_installed_package_is_served_without_naming_it(package, tmp_path, capsys):
+    assert installed_packages() == (BUILT_IN,)
+    declare(tmp_path, package("other", "other_trend", 'PREFIX = "other_"\nVERSION = "3"\n'))
+    declare(tmp_path, package("acme", "acme_signal", ACME))
+    assert installed_packages() == (BUILT_IN, "acme", "other")
+
+    assert main(["metadata"]) == 0
+    served = json.loads(capsys.readouterr().out)
+    assert {"acme_signal", "adf", "other_trend"} <= {transform["id"] for transform in served["transforms"]}
+    assert served["versions"].items() >= {"acme": "2.1", "other": "3"}.items()
 
 
 @pytest.mark.parametrize(

@@ -81,7 +81,9 @@ its caller closes the connection or dies, and when the server dies.
 
 4. For a transform the engine was not built with, write a text that says when and how to use it, as
    `src/epochscript_extension/skills/<package>/<section>.md`. An agent that writes studies reads it. The
-   files that are there show the format. The example in it must be a complete script.
+   files that are there show the format: what it is for and how to use it go between `<text>` and `</text>`,
+   each tag on its own line, and the example comes after. The example must be a complete script. An agent
+   reads the tagged part and the metadata's descriptions, so leave out what those already say.
 
 Nothing needs registering. The server refuses to start when a model has no metadata or the reverse.
 An engine that was not built with the transform learns it when it starts:

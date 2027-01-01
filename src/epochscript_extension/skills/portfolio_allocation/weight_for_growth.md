@@ -7,8 +7,8 @@ Weight several assets for the fastest growth
 `max_growth` gives the Kelly weights. Multiply them by 0.5 for half-Kelly.
 
 - To size a strategy from the trades it has closed, use the execution policy's optimal f instead.
-- It ignores risk except for what losses cost in growth. Use another allocator when the aim is less risk.
-- The weights are missing until there are `lookback` rows.
+- `max_growth` ignores risk except for what losses cost in growth. Use another allocator when the aim is less risk.
+- The first weights come on the row after the first `lookback` rows.
 </text>
 
 ```epochscript

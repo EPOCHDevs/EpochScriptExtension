@@ -26,7 +26,7 @@ another. Calls that should run at the same time need a connection each.
   "versions": {"epochscript-extension": "0.1.0", "python": "3.11.15", "statsmodels": "0.15.0"},
   "transforms": [{"id": "adf", "...": "the transform's metadata file, unchanged"}],
   "skills": [{"package": "cointegration_tests", "id": "kpss_with_adf", "transforms": ["adf", "kpss"],
-              "tags": ["KPSS", "trend stationarity"], "text": "`kpss` tests a series for ..."}]
+              "tags": ["KPSS", "trend stationarity"], "text": "<text>\nConfirm stationarity with KPSS and ADF together ..."}]
 }
 ```
 

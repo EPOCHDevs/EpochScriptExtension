@@ -70,6 +70,21 @@ def test_the_server_sends_the_texts_of_the_transforms_it_serves(tmp_path):
         assert set(skill["transforms"]) <= served, skill["id"]
 
 
+def test_each_text_keeps_its_prose_in_one_tagged_block_before_the_example():
+    sent = list(skill_files("epochscript_extension"))
+    assert sent
+    for skill in sent:
+        lines = skill["text"].splitlines()
+        assert lines[0] == "<text>", skill["id"]
+        end = lines.index("</text>")
+        assert [lines.count(tag) for tag in ("<text>", "</text>")] == [1, 1], skill["id"]
+        assert any(line.strip() for line in lines[1:end]), skill["id"]
+        assert not any(line.startswith("```") for line in lines[1:end]), skill["id"]
+        after = [line for line in lines[end + 1 :] if line.strip()]
+        assert after[0] == "```epochscript", skill["id"]
+        assert after[-1] == "```", skill["id"]
+
+
 def test_the_metadata_command_prints_what_the_server_answers(capsys, tmp_path):
     assert main(["metadata"]) == 0
     assert json.loads(capsys.readouterr().out) == Service(Registry(), tmp_path).metadata()

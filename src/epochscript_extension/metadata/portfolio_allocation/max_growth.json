@@ -1,7 +1,7 @@
 {
   "category": "Portfolio",
   "dataLengthPolicy": "Rolling",
-  "desc": "Kelly weights for several assets: the long-only portfolio, rebalanced on every row, whose account would have grown fastest over the prior window. Maximizes the mean of log(1 + portfolio return) exactly. Weights always sum to one, also when every asset lost. For half-Kelly, hold half of each weight and the rest in cash. It looks at the assets' past returns, not at a strategy's own trades.",
+  "desc": "Kelly weights for several assets: the fixed long-only weights that, restored on every row of the prior window, would have grown an account fastest. New weights are decided every `step_size` rows and held in between. Maximizes the mean of log(1 + portfolio return) exactly. Weights always sum to one, also when every asset lost. For half-Kelly, hold half of each weight and the rest in cash. It looks at the assets' past returns, not at a strategy's own trades.",
   "id": "max_growth",
   "inputs": [
     {

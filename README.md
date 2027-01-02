@@ -83,7 +83,9 @@ its caller closes the connection or dies, and when the server dies.
    `src/epochscript_extension/skills/<package>/<section>.md`. An agent that writes studies reads it. The
    files that are there show the format: what it is for and how to use it go between `<text>` and `</text>`,
    each tag on its own line, and the example comes after. The example must be a complete script. An agent
-   reads the tagged part and the metadata's descriptions, so leave out what those already say.
+   reads the tagged part and the metadata's descriptions, so leave out what those already say. The tagged
+   part opens with its goal on one line of at most 90 characters, then a blank line: the agent's list of
+   texts shows that line beside the text's name, and its `Tags`, each at most 40 characters.
 
 Nothing needs registering. The server refuses to start when a model has no metadata or the reverse.
 An engine that was not built with the transform learns it when it starts:

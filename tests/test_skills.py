@@ -85,6 +85,14 @@ def test_each_text_keeps_its_prose_in_one_tagged_block_before_the_example():
         assert after[-1] == "```", skill["id"]
 
 
+def test_each_text_opens_with_a_goal_and_terms_that_fit_the_list_the_agent_chooses_from():
+    # The agent's list shows a text's name beside its goal, and its tags. It chooses what to read by them.
+    for skill in skill_files("epochscript_extension"):
+        _, goal, gap = skill["text"].splitlines()[:3]
+        assert goal.strip() and not gap.strip() and len(goal) <= 90, skill["id"]
+        assert skill["tags"] and all(len(tag) <= 40 for tag in skill["tags"]), skill["id"]
+
+
 def test_the_metadata_command_prints_what_the_server_answers(capsys, tmp_path):
     assert main(["metadata"]) == 0
     assert json.loads(capsys.readouterr().out) == Service(Registry(), tmp_path).metadata()
